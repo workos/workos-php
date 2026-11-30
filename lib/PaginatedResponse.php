@@ -38,7 +38,11 @@ class PaginatedResponse implements \IteratorAggregate
     {
         $page = $this;
         while (true) {
-            yield from $page->data;
+            // Yield items one by one: `yield from` would reuse each page's keys,
+            // so iterator_to_array() would overwrite earlier pages.
+            foreach ($page->data as $item) {
+                yield $item;
+            }
             if ($page->data === []) {
                 break;
             }
