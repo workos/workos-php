@@ -52,6 +52,40 @@ class RuntimeBehaviorTest extends TestCase
         $this->assertSame('order=desc&after=cursor_next', $this->getLastRequest()->getUri()->getQuery());
     }
 
+    public function testAutoPaginationReplacesBeforeCursorWithAfter(): void
+    {
+        $first = $this->loadFixture('organization');
+        $second = $first;
+        $first['id'] = 'org_first';
+        $second['id'] = 'org_second';
+
+        $client = $this->createMockClient([
+            [
+                'body' => [
+                    'data' => [$first],
+                    'list_metadata' => ['after' => 'cursor_next'],
+                ],
+            ],
+            [
+                'body' => [
+                    'data' => [$second],
+                    'list_metadata' => ['after' => null],
+                ],
+            ],
+        ]);
+
+        $page = $client->organizations()->listOrganizations(before: 'cursor_start', limit: 1);
+        $this->assertSame('before=cursor_start&limit=1&order=desc', $this->getLastRequest()->getUri()->getQuery());
+
+        $ids = array_map(
+            static fn ($organization) => $organization->id,
+            iterator_to_array($page->autoPagingIterator(), false),
+        );
+
+        $this->assertSame(['org_first', 'org_second'], $ids);
+        $this->assertSame('limit=1&order=desc&after=cursor_next', $this->getLastRequest()->getUri()->getQuery());
+    }
+
     public function testPerRequestOverridesAffectTransport(): void
     {
         $client = $this->createMockClient(
