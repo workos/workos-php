@@ -99,6 +99,7 @@ enum ErrorBodyCode: string
     case InvalidOneTimeCode = 'invalid_one_time_code';
     case InvalidOrganization = 'invalid_organization';
     case InvalidOrganizationId = 'invalid_organization_id';
+    case InvalidOrganizationMembership = 'invalid_organization_membership';
     case InvalidPasswordHash = 'invalid_password_hash';
     case InvalidPendingAuthenticationToken = 'invalid_pending_authentication_token';
     case InvalidRefreshToken = 'invalid_refresh_token';
@@ -154,6 +155,7 @@ enum ErrorBodyCode: string
     case PhoneNumberRequired = 'phone_number_required';
     case ProductionFeatureRequiresBilling = 'production_feature_requires_billing';
     case RadarChallenge = 'radar_challenge';
+    case RadarEmailChallenge = 'radar_email_challenge';
     case RadarSignUpChallenge = 'radar_sign_up_challenge';
     case RadarSmsChallenge = 'radar_sms_challenge';
     case RadarSmsSignInChallenge = 'radar_sms_sign_in_challenge';
