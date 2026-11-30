@@ -305,6 +305,45 @@ class Agents
     }
 
     /**
+     * List agent registrations
+     *
+     * List the agent registrations in the environment of the API key used to authenticate the request, optionally filtered by organization or user.
+     * @param string|null $before An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `before="obj_123"` to fetch a new batch of objects before `"obj_123"`.
+     * @param string|null $after An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `after="obj_123"` to fetch a new batch of objects after `"obj_123"`.
+     * @param int|null $limit Upper limit on the number of objects to return, between `1` and `100`. Defaults to 10.
+     * @param \WorkOS\Resource\PaginationOrder $order Order the results by the creation time. Supported values are `"asc"` (ascending), `"desc"` (descending), and `"normal"` (descending with reversed cursor semantics where `before` fetches older records and `after` fetches newer records). Defaults to "desc".
+     * @param string|null $userId Only return registrations whose agent identity is bound to this user.
+     * @param string|null $organizationId Only return registrations belonging to this organization.
+     * @return \WorkOS\PaginatedResponse<\WorkOS\Resource\AgentRegistration>
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function listRegistrations(
+        ?string $before = null,
+        ?string $after = null,
+        ?int $limit = null,
+        \WorkOS\Resource\PaginationOrder $order = \WorkOS\Resource\PaginationOrder::Desc,
+        ?string $userId = null,
+        ?string $organizationId = null,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\PaginatedResponse {
+        $query = array_filter([
+            'before' => $before,
+            'after' => $after,
+            'limit' => $limit,
+            'order' => $order->value,
+            'user_id' => $userId,
+            'organization_id' => $organizationId,
+        ], fn ($v) => $v !== null);
+        return $this->client->requestPage(
+            method: 'GET',
+            path: 'agents/registrations',
+            query: $query,
+            modelClass: AgentRegistration::class,
+            options: $options,
+        );
+    }
+
+    /**
      * Get an agent registration
      *
      * Retrieve the details of an agent registration by ID. The registration is scoped to the environment of the API key used to authenticate the request.

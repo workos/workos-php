@@ -140,6 +140,24 @@ class AgentsTest extends TestCase
         $this->assertSame('test_value', $body['credential']);
     }
 
+    public function testListRegistrations(): void
+    {
+        $fixture = $this->loadFixture('list_agent_registration');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->agents()->listRegistrations(before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal, userId: 'test_value', organizationId: 'test_value');
+        $this->assertInstanceOf(\WorkOS\PaginatedResponse::class, $result);
+        $request = $this->getLastRequest();
+        $this->assertSame('GET', $request->getMethod());
+        $this->assertStringEndsWith('agents/registrations', $request->getUri()->getPath());
+        parse_str($request->getUri()->getQuery(), $query);
+        $this->assertSame('test_value', $query['before']);
+        $this->assertSame('test_value', $query['after']);
+        $this->assertArrayHasKey('limit', $query);
+        $this->assertSame('normal', $query['order']);
+        $this->assertSame('test_value', $query['user_id']);
+        $this->assertSame('test_value', $query['organization_id']);
+    }
+
     public function testGetRegistration(): void
     {
         $fixture = $this->loadFixture('agent_registration');

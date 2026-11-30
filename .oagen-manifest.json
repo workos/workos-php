@@ -558,6 +558,7 @@
     "lib/Resource/InvalidMetadataErrorBody.php",
     "lib/Resource/InvalidOneTimeCodeErrorBody.php",
     "lib/Resource/InvalidOrganizationIdErrorBody.php",
+    "lib/Resource/InvalidOrganizationMembershipErrorBody.php",
     "lib/Resource/InvalidPasswordHashErrorBody.php",
     "lib/Resource/InvalidPendingAuthenticationTokenErrorBody.php",
     "lib/Resource/InvalidProfileOAuthErrorBody.php",
@@ -762,6 +763,7 @@
     "lib/Resource/RadarDetectionUnrecognizedDeviceDetails.php",
     "lib/Resource/RadarDetectionVerdict.php",
     "lib/Resource/RadarEmailChallengeCodeSessionAuthenticateRequest.php",
+    "lib/Resource/RadarEmailChallengeErrorBody.php",
     "lib/Resource/RadarListAction.php",
     "lib/Resource/RadarListEntryAlreadyPresentResponse.php",
     "lib/Resource/RadarListType.php",
@@ -1510,6 +1512,7 @@
     "tests/Fixtures/invalid_metadata_error_body.json",
     "tests/Fixtures/invalid_one_time_code_error_body.json",
     "tests/Fixtures/invalid_organization_id_error_body.json",
+    "tests/Fixtures/invalid_organization_membership_error_body.json",
     "tests/Fixtures/invalid_password_hash_error_body.json",
     "tests/Fixtures/invalid_pending_authentication_token_error_body.json",
     "tests/Fixtures/invalid_profile_oauth_error_body.json",
@@ -1548,6 +1551,7 @@
     "tests/Fixtures/list_agent_blueprint.json",
     "tests/Fixtures/list_agent_instance.json",
     "tests/Fixtures/list_agent_instance_session.json",
+    "tests/Fixtures/list_agent_registration.json",
     "tests/Fixtures/list_audit_log_action.json",
     "tests/Fixtures/list_audit_log_schema.json",
     "tests/Fixtures/list_authentication_factor.json",
@@ -1726,6 +1730,7 @@
     "tests/Fixtures/radar_detection_stale_account_details.json",
     "tests/Fixtures/radar_detection_unrecognized_device_details.json",
     "tests/Fixtures/radar_email_challenge_code_session_authenticate_request.json",
+    "tests/Fixtures/radar_email_challenge_error_body.json",
     "tests/Fixtures/radar_list_entry_already_present_response.json",
     "tests/Fixtures/radar_sign_up_challenge_error_body.json",
     "tests/Fixtures/radar_sms_challenge_code_session_authenticate_request.json",
@@ -3054,6 +3059,14 @@
     "GET /directory_users/{id}": {
       "sdkMethod": "getUser",
       "service": "directorySync"
+    },
+    "GET /agents/registrations": {
+      "sdkMethod": "listRegistrations",
+      "service": "agents"
+    },
+    "GET /user_management/users/identities/{provider}/{idp_id}": {
+      "sdkMethod": "getIdentity",
+      "service": "userManagement"
     }
   }
 }
