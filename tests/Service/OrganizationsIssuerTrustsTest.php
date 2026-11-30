@@ -17,7 +17,7 @@ class OrganizationsIssuerTrustsTest extends TestCase
     {
         $fixture = $this->loadFixture('issuer_trust_list');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->organizationsIssuerTrusts()->listOrganizationIssuerTrusts('test_organization_id');
+        $result = $client->organizationsIssuerTrusts()->listOrganizationIssuerTrusts(organizationId: 'test_organization_id');
         $this->assertInstanceOf(\WorkOS\Resource\IssuerTrustList::class, $result);
         $this->assertIsArray($result->toArray());
         $request = $this->getLastRequest();
@@ -29,7 +29,7 @@ class OrganizationsIssuerTrustsTest extends TestCase
     {
         $fixture = $this->loadFixture('issuer_trust');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->organizationsIssuerTrusts()->createOrganizationIssuerTrust('test_organization_id', type: 'claude', issuer: 'test_value');
+        $result = $client->organizationsIssuerTrusts()->createOrganizationIssuerTrust(organizationId: 'test_organization_id', type: 'claude', issuer: 'test_value');
         $this->assertInstanceOf(\WorkOS\Resource\IssuerTrust::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['organization_id'], $result->organizationId);
@@ -46,7 +46,7 @@ class OrganizationsIssuerTrustsTest extends TestCase
     {
         $fixture = $this->loadFixture('issuer_trust');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->organizationsIssuerTrusts()->getOrganizationIssuerTrust('test_organization_id', 'test_id');
+        $result = $client->organizationsIssuerTrusts()->getOrganizationIssuerTrust(organizationId: 'test_organization_id', id: 'test_id');
         $this->assertInstanceOf(\WorkOS\Resource\IssuerTrust::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['organization_id'], $result->organizationId);
@@ -60,7 +60,7 @@ class OrganizationsIssuerTrustsTest extends TestCase
     {
         $fixture = $this->loadFixture('issuer_trust');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->organizationsIssuerTrusts()->updateOrganizationIssuerTrust('test_organization_id', 'test_id');
+        $result = $client->organizationsIssuerTrusts()->updateOrganizationIssuerTrust(organizationId: 'test_organization_id', id: 'test_id');
         $this->assertInstanceOf(\WorkOS\Resource\IssuerTrust::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['organization_id'], $result->organizationId);
@@ -73,7 +73,7 @@ class OrganizationsIssuerTrustsTest extends TestCase
     public function testDeleteOrganizationIssuerTrust(): void
     {
         $client = $this->createMockClient([['status' => 204]]);
-        $client->organizationsIssuerTrusts()->deleteOrganizationIssuerTrust('test_organization_id', 'test_id');
+        $client->organizationsIssuerTrusts()->deleteOrganizationIssuerTrust(organizationId: 'test_organization_id', id: 'test_id');
         $request = $this->getLastRequest();
         $this->assertSame('DELETE', $request->getMethod());
         $this->assertStringEndsWith('organizations/test_organization_id/issuer_trusts/test_id', $request->getUri()->getPath());
