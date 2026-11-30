@@ -189,7 +189,7 @@ class UserManagementTest extends TestCase
     public function testDeleteCorsOrigin(): void
     {
         $client = $this->createMockClient([['status' => 204]]);
-        $client->userManagement()->deleteCorsOrigin('test_id');
+        $client->userManagement()->deleteCorsOrigin(id: 'test_id');
         $request = $this->getLastRequest();
         $this->assertSame('DELETE', $request->getMethod());
         $this->assertStringEndsWith('user_management/cors_origins/test_id', $request->getUri()->getPath());
@@ -301,6 +301,20 @@ class UserManagementTest extends TestCase
         $request = $this->getLastRequest();
         $this->assertSame('GET', $request->getMethod());
         $this->assertStringEndsWith('user_management/users/external_id/test_external_id', $request->getUri()->getPath());
+    }
+
+    public function testGetIdentity(): void
+    {
+        $fixture = $this->loadFixture('user');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->userManagement()->getIdentity('test_provider', 'test_idp_id');
+        $this->assertInstanceOf(\WorkOS\Resource\User::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['email'], $result->email);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('GET', $request->getMethod());
+        $this->assertStringEndsWith('user_management/users/identities/test_provider/test_idp_id', $request->getUri()->getPath());
     }
 
     public function testGetUser(): void

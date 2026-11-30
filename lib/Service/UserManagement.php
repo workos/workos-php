@@ -1023,6 +1023,28 @@ class UserManagement
     }
 
     /**
+     * Get a user by identity
+     *
+     * Get the user that holds an identity, by the identity's provider and its ID in that provider, as returned by [Get user identities](https://workos.com/docs/reference/authkit/identity/list).
+     * @param string $provider The OAuth provider of the identity, the same value you pass as `provider` to [Get authorization URL](https://workos.com/docs/reference/authkit/authentication/get-authorization-url) (case-insensitive).
+     * @param string $idpId The unique ID of the user in the external identity provider.
+     * @return \WorkOS\Resource\User
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function getIdentity(
+        string $provider,
+        string $idpId,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\User {
+        $response = $this->client->request(
+            method: 'GET',
+            path: 'user_management/users/identities/' . rawurlencode($provider) . '/' . rawurlencode($idpId),
+            options: $options,
+        );
+        return User::fromArray($response);
+    }
+
+    /**
      * Get a user
      *
      * Get the details of an existing user.
