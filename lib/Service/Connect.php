@@ -31,6 +31,7 @@ class Connect
      * @param string $externalAuthId Identifier provided when AuthKit redirected to your login page.
      * @param \WorkOS\Resource\UserObject $user The user to create or update in AuthKit.
      * @param array<\WorkOS\Resource\UserConsentOption>|null $userConsentOptions Array of [User Consent Options](https://workos.com/docs/reference/workos-connect/standalone/user-consent-options) to store with the session.
+     * @param string|null $organizationId The ID of the organization to bind the authorization to. The user must be an active member of it, and the organization picker is not shown.
      * @return \WorkOS\Resource\ExternalAuthCompleteResponse
      * @throws \WorkOS\Exception\WorkOSException
      */
@@ -39,11 +40,13 @@ class Connect
         \WorkOS\Resource\UserObject $user,
         ?array $userConsentOptions = null,
         ?\WorkOS\RequestOptions $options = null,
+        ?string $organizationId = null,
     ): \WorkOS\Resource\ExternalAuthCompleteResponse {
         $body = array_filter([
             'external_auth_id' => $externalAuthId,
             'user' => $user,
             'user_consent_options' => $userConsentOptions,
+            'organization_id' => $organizationId,
         ], fn ($v) => $v !== null);
         $response = $this->client->request(
             method: 'POST',
