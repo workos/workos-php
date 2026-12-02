@@ -18,10 +18,20 @@ class SessionManager
      * `['keys' => array, 'fetched_at' => int]`. Cache lives for the
      * lifetime of the SessionManager instance and is bypassed when a
      * token's `kid` isn't found, so key rotation still resolves quickly.
+     * A cooldown ({@see JWKS_KID_MISS_COOLDOWN_SECONDS}) limits the rate of
+     * this bypass.
      *
      * @var array<string, array{keys: array, fetched_at: int}>
      */
     private array $jwksCache = [];
+
+    /**
+     * Time of the last JWKS refetch that a `kid` miss started, keyed by
+     * client ID.
+     *
+     * @var array<string, int>
+     */
+    private array $jwksKidMissRefetchedAt = [];
 
     /**
      * JWKS cache TTL in seconds. WorkOS rotates signing keys on the order
@@ -29,6 +39,13 @@ class SessionManager
      * without making session checks dependent on a live JWKS round-trip.
      */
     private const JWKS_CACHE_TTL_SECONDS = 300;
+
+    /**
+     * Minimum number of seconds between two JWKS refetches that a `kid`
+     * miss starts for one client ID. As a result, tokens with an unknown
+     * `kid` cannot cause a JWKS request on each call.
+     */
+    private const JWKS_KID_MISS_COOLDOWN_SECONDS = 30;
 
     public function __construct(
         private readonly HttpClient $client,
@@ -363,20 +380,48 @@ class SessionManager
     }
 
     /**
-     * Algorithms permitted on the JWS header. WorkOS access tokens are signed
-     * with RS256; no other algorithm is accepted, in particular `none` is
-     * always rejected.
+     * Tell if a `kid` miss can start a JWKS refetch for `$clientId` at this
+     * time. A `true` result starts the cooldown, so the caller must do the
+     * refetch. A refetch that fails also uses the cooldown.
      */
-    private const ALLOWED_JWS_ALGORITHMS = ['RS256'];
+    private function startKidMissRefetch(string $clientId): bool
+    {
+        $now = time();
+        $last = $this->jwksKidMissRefetchedAt[$clientId] ?? null;
+        if ($last !== null) {
+            $elapsed = $now - $last;
+            // A negative value shows that the clock moved back. In that
+            // condition, the cooldown does not apply.
+            if ($elapsed >= 0 && $elapsed < self::JWKS_KID_MISS_COOLDOWN_SECONDS) {
+                return false;
+            }
+        }
+        $this->jwksKidMissRefetchedAt[$clientId] = $now;
+
+        return true;
+    }
+
+    /**
+     * Algorithms permitted on the JWS header, each with the JWK key type
+     * (and curve) that can verify it. WorkOS access tokens are signed with
+     * RS256 or ES256; no other algorithm is accepted, in particular `none`
+     * and the HMAC algorithms are always rejected. The list is fixed: it is
+     * never read from the token, the JWKS, or the caller.
+     */
+    private const ALLOWED_JWS_ALGORITHMS = [
+        'RS256' => ['kty' => 'RSA', 'crv' => null],
+        'ES256' => ['kty' => 'EC', 'crv' => 'P-256'],
+    ];
 
     /**
      * Decode and validate an access token JWT.
      *
      * Verifies the JWS signature against the JWKS published for `$clientId`,
-     * enforces an algorithm allow-list, requires a numeric, unexpired exp
-     * claim, and — when `$issuer` is given — requires the `iss` claim to match
-     * one of the accepted issuers. This is the only path used by
-     * {@see authenticate()}; callers must not bypass it.
+     * enforces an algorithm allow-list (RS256 and ES256), rejects a `crit`
+     * header, binds the algorithm to the type of the selected key, requires
+     * a numeric, unexpired exp claim, and — when `$issuer` is given — requires
+     * the `iss` claim to match one of the accepted issuers. This is the only
+     * path used by {@see authenticate()}; callers must not bypass it.
      *
      * @param string $accessToken The JWT access token.
      * @param string $clientId The WorkOS client ID (used to fetch JWKS).
@@ -406,8 +451,15 @@ class SessionManager
         }
 
         $alg = $header['alg'] ?? null;
-        if (!is_string($alg) || !in_array($alg, self::ALLOWED_JWS_ALGORITHMS, true)) {
+        if (!is_string($alg) || !isset(self::ALLOWED_JWS_ALGORITHMS[$alg])) {
             throw new \InvalidArgumentException('Unsupported JWT algorithm');
+        }
+
+        // A `crit` header names extensions that the recipient must understand
+        // (RFC 7515 section 4.1.11). This SDK understands no extension, so a
+        // token with a `crit` header is not valid.
+        if (array_key_exists('crit', $header)) {
+            throw new \InvalidArgumentException('Unsupported JWT crit header');
         }
 
         $payloadJson = self::base64UrlDecode($payloadB64);
@@ -432,22 +484,46 @@ class SessionManager
             throw new \InvalidArgumentException('JWT header missing kid');
         }
 
-        // Try the cached JWKS first; if the `kid` isn't present, force a
-        // refresh once to handle key rotation, then fail if still unknown.
+        // Try the cached JWKS first; if it has no key for the `kid` and the
+        // algorithm, force a refresh once to handle key rotation, then fail
+        // if still unknown. A cooldown limits the rate of this forced refresh.
         $jwks = $this->getCachedJwks($clientId);
-        $jwk = self::findJwkByKid($jwks, $kid);
-        if ($jwk === null) {
+        $jwk = self::findVerificationJwk($jwks, $kid, $alg);
+        if ($jwk === null && $this->startKidMissRefetch($clientId)) {
             $jwks = $this->getCachedJwks($clientId, forceRefresh: true);
-            $jwk = self::findJwkByKid($jwks, $kid);
+            $jwk = self::findVerificationJwk($jwks, $kid, $alg);
         }
         if ($jwk === null) {
-            throw new \InvalidArgumentException('No JWKS key matches JWT kid');
+            throw new \InvalidArgumentException('No JWKS key matches JWT kid and algorithm');
         }
 
-        $publicKeyPem = self::jwkToRsaPublicKeyPem($jwk);
+        // The header algorithm selects the key conversion and the signature
+        // format. The selected key has the key type of that algorithm, and
+        // each conversion checks the key type again. As a result, an RSA key
+        // never verifies an ES256 token and an EC key never verifies an RS256
+        // token.
+        switch ($alg) {
+            case 'RS256':
+                $publicKeyPem = self::jwkToRsaPublicKeyPem($jwk);
+                break;
+            case 'ES256':
+                $publicKeyPem = self::jwkToP256PublicKeyPem($jwk);
+                $signature = self::es256SignatureToDer($signature);
+                break;
+            default:
+                throw new \InvalidArgumentException('Unsupported JWT algorithm');
+        }
         $signingInput = $headerB64 . '.' . $payloadB64;
 
-        $verified = openssl_verify($signingInput, $signature, $publicKeyPem, OPENSSL_ALGO_SHA256);
+        // Load the key before verification. A malformed key (for example, an
+        // EC point that is not on the curve) fails here without the warning
+        // that openssl_verify() raises for a key that it cannot load.
+        $publicKey = openssl_pkey_get_public($publicKeyPem);
+        if ($publicKey === false) {
+            throw new \InvalidArgumentException('Malformed JWK public key');
+        }
+
+        $verified = openssl_verify($signingInput, $signature, $publicKey, OPENSSL_ALGO_SHA256);
         if ($verified !== 1) {
             throw new \InvalidArgumentException('JWT signature verification failed');
         }
@@ -514,21 +590,45 @@ class SessionManager
     }
 
     /**
-     * Locate a JWK in the JWKS response by `kid`.
+     * Locate the JWK in the raw JWKS response that can verify a token with
+     * the given `kid` and `alg`.
+     *
+     * A key is selected only if its `kid` is equal to the token `kid`, its
+     * `kty` (and `crv` for EC keys) is the one that `$alg` requires, its
+     * `alg` member is absent or equal to `$alg`, and its `use` member is
+     * absent or `sig`. A member with a null value is an absent member. All
+     * other entries are ignored: keys of other types (for example OKP or
+     * AKP), keys on other curves, and entries that are not objects. An entry
+     * that is ignored is never an error.
      *
      * @param array<string, mixed> $jwks
+     * @param string $alg A key of {@see ALLOWED_JWS_ALGORITHMS}.
      * @return array<string, mixed>|null
      */
-    private static function findJwkByKid(array $jwks, string $kid): ?array
+    private static function findVerificationJwk(array $jwks, string $kid, string $alg): ?array
     {
         $keys = $jwks['keys'] ?? null;
         if (!is_array($keys)) {
             return null;
         }
+        $required = self::ALLOWED_JWS_ALGORITHMS[$alg];
         foreach ($keys as $jwk) {
-            if (is_array($jwk) && ($jwk['kid'] ?? null) === $kid) {
-                return $jwk;
+            if (!is_array($jwk) || ($jwk['kid'] ?? null) !== $kid) {
+                continue;
             }
+            if (($jwk['kty'] ?? null) !== $required['kty']) {
+                continue;
+            }
+            if ($required['crv'] !== null && ($jwk['crv'] ?? null) !== $required['crv']) {
+                continue;
+            }
+            if (isset($jwk['alg']) && $jwk['alg'] !== $alg) {
+                continue;
+            }
+            if (isset($jwk['use']) && $jwk['use'] !== 'sig') {
+                continue;
+            }
+            return $jwk;
         }
         return null;
     }
@@ -573,6 +673,68 @@ class SessionManager
             . "-----END PUBLIC KEY-----\n";
 
         return $pem;
+    }
+
+    /**
+     * Convert a P-256 EC JWK (`kty=EC`, `crv=P-256`, base64url `x`/`y`) to a
+     * PEM-encoded public key suitable for {@see openssl_verify()}.
+     *
+     * @param array<string, mixed> $jwk
+     */
+    private static function jwkToP256PublicKeyPem(array $jwk): string
+    {
+        if (($jwk['kty'] ?? null) !== 'EC' || ($jwk['crv'] ?? null) !== 'P-256') {
+            throw new \InvalidArgumentException('Unsupported JWK key type');
+        }
+        $x = $jwk['x'] ?? null;
+        $y = $jwk['y'] ?? null;
+        if (!is_string($x) || !is_string($y)) {
+            throw new \InvalidArgumentException('Malformed EC JWK');
+        }
+
+        // Each coordinate is the full 32-byte field element (RFC 7518
+        // section 6.2.1.2). Other lengths are not P-256 coordinates.
+        $xBytes = self::base64UrlDecode($x);
+        $yBytes = self::base64UrlDecode($y);
+        if ($xBytes === false || $yBytes === false || strlen($xBytes) !== 32 || strlen($yBytes) !== 32) {
+            throw new \InvalidArgumentException('Malformed EC JWK encoding');
+        }
+
+        // SubjectPublicKeyInfo: SEQUENCE { AlgorithmIdentifier, BIT STRING }.
+        // AlgorithmIdentifier: SEQUENCE { OID 1.2.840.10045.2.1
+        // (id-ecPublicKey), OID 1.2.840.10045.3.1.7 (prime256v1) }.
+        // The BIT STRING holds the uncompressed point 0x04 || X || Y.
+        $ecPublicKeyOid = "\x06\x07\x2a\x86\x48\xce\x3d\x02\x01";
+        $prime256v1Oid = "\x06\x08\x2a\x86\x48\xce\x3d\x03\x01\x07";
+        $algorithmIdentifier = self::derEncodeSequence($ecPublicKeyOid . $prime256v1Oid);
+        $bitString = self::derEncodeBitString("\x04" . $xBytes . $yBytes);
+        $spki = self::derEncodeSequence($algorithmIdentifier . $bitString);
+
+        return "-----BEGIN PUBLIC KEY-----\n"
+            . chunk_split(base64_encode($spki), 64, "\n")
+            . "-----END PUBLIC KEY-----\n";
+    }
+
+    /**
+     * Convert a JWS ES256 signature to the DER form that OpenSSL verifies.
+     *
+     * A JWS ES256 signature is the fixed-width concatenation `r || s`, 32
+     * bytes each (RFC 7518 section 3.4). OpenSSL expects a DER-encoded
+     * `ECDSA-Sig-Value`: SEQUENCE { INTEGER r, INTEGER s }. A signature
+     * that does not have exactly 64 bytes is rejected.
+     *
+     * @throws \InvalidArgumentException If the signature does not have 64 bytes.
+     */
+    private static function es256SignatureToDer(string $signature): string
+    {
+        if (strlen($signature) !== 64) {
+            throw new \InvalidArgumentException('Invalid ES256 signature length');
+        }
+
+        return self::derEncodeSequence(
+            self::derEncodeUnsignedInteger(substr($signature, 0, 32))
+            . self::derEncodeUnsignedInteger(substr($signature, 32, 32))
+        );
     }
 
     private static function derEncodeLength(int $length): string
