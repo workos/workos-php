@@ -1,5 +1,33 @@
 # Changelog
 
+## [9.8.0](https://github.com/workos/workos-php/compare/v9.7.0...v9.8.0) (2026-12-03)
+
+
+### Features
+
+* **agents:** Add endpoint `GET /agents/registrations` ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
+* **connect:** Add Connect API surface ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
+* **directory_sync:** Change directory sync API surface ([#471](https://github.com/workos/workos-php/issues/471)) ([269cf56](https://github.com/workos/workos-php/commit/269cf564394c4d568f61803a2a647523877d3cfe))
+* **organizations:** Add organization API surface ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
+* **sso:** Add SSO API surface ([#471](https://github.com/workos/workos-php/issues/471)) ([269cf56](https://github.com/workos/workos-php/commit/269cf564394c4d568f61803a2a647523877d3cfe))
+* **user_management:** Add user management API surface ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
+* **webhooks:** Add webhook API surface ([#471](https://github.com/workos/workos-php/issues/471)) ([269cf56](https://github.com/workos/workos-php/commit/269cf564394c4d568f61803a2a647523877d3cfe))
+
+
+### Bug Fixes
+
+* **connect:** Change errors for endpoint `POST /authkit/oauth2/complete` ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
+* **events:** Updated model `EventSchema` ([#471](https://github.com/workos/workos-php/issues/471)) ([269cf56](https://github.com/workos/workos-php/commit/269cf564394c4d568f61803a2a647523877d3cfe))
+* **pagination:** keep items from every page in iterator_to_array ([#472](https://github.com/workos/workos-php/issues/472)) ([86eda32](https://github.com/workos/workos-php/commit/86eda3270aae49300ae120488f0238ce208e7e32))
+* **pagination:** replace the starting cursor on subsequent pages ([#473](https://github.com/workos/workos-php/issues/473)) ([2d5381e](https://github.com/workos/workos-php/commit/2d5381e5ea551362b92fc5bf672b903dd9c7b865))
+* **session:** accept ES256 access tokens and ignore unknown JWKS keys ([#475](https://github.com/workos/workos-php/issues/475)) ([53ba47d](https://github.com/workos/workos-php/commit/53ba47d12216b5dccd6e7a98984ea1c9e26d1eb0))
+* **user_management:** Change errors for endpoint `POST /user_management/authenticate` ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
+
+
+### Miscellaneous Chores
+
+* **deps:** update github-actions versions ([#468](https://github.com/workos/workos-php/issues/468)) ([02cfae4](https://github.com/workos/workos-php/commit/02cfae4caddbcdb882d913568c187d62d71c0514))
+
 ## [9.7.0](https://github.com/workos/workos-php/compare/v9.6.0...v9.7.0) (2026-11-13)
 
 ### Bug Fixes
