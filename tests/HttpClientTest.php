@@ -494,6 +494,23 @@ class HttpClientTest extends TestCase
         }
     }
 
+    public function testRetryAfterDelayIsCappedAtSixtySeconds(): void
+    {
+        $client = new HttpClient(
+            apiKey: 'test_key',
+            clientId: null,
+            baseUrl: 'https://api.workos.com',
+            timeout: 10,
+            maxRetries: 1,
+        );
+        $delay = new \ReflectionMethod($client, 'retryAfterDelaySeconds');
+
+        $this->assertSame(30, $delay->invoke($client, '30'));
+        $this->assertSame(60, $delay->invoke($client, '3600'));
+        $this->assertSame(60, $delay->invoke($client, gmdate('D, d M Y H:i:s \\G\\M\\T', time() + 86400)));
+        $this->assertNull($delay->invoke($client, ''));
+    }
+
     public function testEachPostGetsOneGeneratedIdempotencyKeyReusedOnItsRetries(): void
     {
         $mock = new MockHandler([

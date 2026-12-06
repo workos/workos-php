@@ -44,6 +44,7 @@ class HttpClient
     public const DEFAULT_MAX_RETRIES = 3;
 
     private const RETRY_STATUS_CODES = [429, 500, 502, 503, 504];
+    private const MAX_RETRY_AFTER_SECONDS = 60;
 
     private Client $client;
 
@@ -542,6 +543,13 @@ class HttpClient
         return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
     }
 
+    private static function retryAfterDelaySeconds(?string $retryAfter): ?int
+    {
+        $seconds = self::parseRetryAfter($retryAfter);
+
+        return $seconds === null ? null : min($seconds, self::MAX_RETRY_AFTER_SECONDS);
+    }
+
     private function sleep(int $attempt, ?string $retryAfter = null): void
     {
         usleep(self::retryDelayMicroseconds($attempt, $retryAfter));
@@ -556,7 +564,7 @@ class HttpClient
      */
     public static function retryDelayMicroseconds(int $attempt, ?string $retryAfter = null): int
     {
-        $retryAfterSeconds = self::parseRetryAfter($retryAfter);
+        $retryAfterSeconds = self::retryAfterDelaySeconds($retryAfter);
         if ($retryAfterSeconds !== null) {
             return $retryAfterSeconds * 1000000;
         }
