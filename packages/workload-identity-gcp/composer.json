@@ -16,7 +16,7 @@
       "url": "../..",
       "options": {
         "versions": {
-          "workos/workos-php": "9.999.0"
+          "workos/workos-php": "10.999.0"
         }
       }
     }
@@ -24,7 +24,7 @@
   "require": {
     "php": "^8.2",
     "ext-curl": "*",
-    "workos/workos-php": "^9.8"
+    "workos/workos-php": "^10.0"
   },
   "require-dev": {
     "phpstan/phpstan": "^2.1",
