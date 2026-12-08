@@ -43,7 +43,7 @@ readonly class ConnectApplicationOAuth implements \JsonSerializable
          */
         public array $corsOrigins,
         /** Whether the application uses PKCE for authorization. */
-        public bool $usesPkce,
+        public bool $usesPKCE,
         /** Whether the application is a first-party application. */
         public bool $isFirstParty,
         /** Whether the application was dynamically registered. */
@@ -67,7 +67,7 @@ readonly class ConnectApplicationOAuth implements \JsonSerializable
             applicationType: $data['application_type'] ?? 'oauth',
             redirectUris: array_map(fn ($item) => ConnectApplicationOAuthRedirectUris::fromArray($item), $data['redirect_uris']),
             corsOrigins: $data['cors_origins'],
-            usesPkce: $data['uses_pkce'],
+            usesPKCE: $data['uses_pkce'],
             isFirstParty: $data['is_first_party'],
             wasDynamicallyRegistered: $data['was_dynamically_registered'] ?? null,
             organizationId: $data['organization_id'] ?? null,
@@ -88,7 +88,7 @@ readonly class ConnectApplicationOAuth implements \JsonSerializable
             'application_type' => $this->applicationType,
             'redirect_uris' => array_map(fn ($item) => $item->jsonSerialize(), $this->redirectUris),
             'cors_origins' => $this->corsOrigins,
-            'uses_pkce' => $this->usesPkce,
+            'uses_pkce' => $this->usesPKCE,
             'is_first_party' => $this->isFirstParty,
         ] + array_filter([
             'was_dynamically_registered' => $this->wasDynamicallyRegistered,

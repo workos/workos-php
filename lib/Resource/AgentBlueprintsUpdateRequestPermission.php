@@ -15,7 +15,7 @@ readonly class AgentBlueprintsUpdateRequestPermission implements \JsonSerializab
         /** Slug of a permission in the environment. */
         public string $slug,
         /**
-         * Instance types whose sessions receive the permission: `delegated`, `autonomous`, or both. Agent-delegated chaining and refreshes use the type of the presenting instance.
+         * Instance types whose sessions receive the permission: any of `delegated`, `autonomous`, and `anonymous`. Agent-delegated chaining and refreshes use the type of the presenting instance.
          * @var array<\WorkOS\Resource\AgentInstanceType>
          */
         public array $instanceTypes,

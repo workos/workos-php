@@ -13,7 +13,7 @@ readonly class AgentBlueprintInvocableAs implements \JsonSerializable
 
     public function __construct(
         /**
-         * Instance types that may be minted from this blueprint: `delegated` and/or `autonomous`.
+         * Instance types that may be minted from this blueprint: any of `delegated`, `autonomous`, and `anonymous`.
          * @var array<\WorkOS\Resource\AgentInstanceType>
          */
         public array $instanceTypes,

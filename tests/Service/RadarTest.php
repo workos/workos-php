@@ -43,7 +43,7 @@ class RadarTest extends TestCase
     {
         $fixture = $this->loadFixture('radar_detection');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->radar()->getDetection('test_id');
+        $result = $client->radar()->getDetection(id: 'test_id');
         $this->assertInstanceOf(\WorkOS\Resource\RadarDetection::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['attempt_id'], $result->attemptId);
@@ -57,7 +57,7 @@ class RadarTest extends TestCase
     {
         $fixture = $this->loadFixture('radar_list_entry_already_present_response');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->radar()->addListEntry(type: \WorkOS\Resource\RadarListType::IpAddress, action: \WorkOS\Resource\RadarListAction::Block, entry: 'test_value');
+        $result = $client->radar()->addListEntry(type: \WorkOS\Resource\RadarListType::IPAddress, action: \WorkOS\Resource\RadarListAction::Block, entry: 'test_value');
         $this->assertInstanceOf(\WorkOS\Resource\RadarListEntryAlreadyPresentResponse::class, $result);
         $this->assertSame($fixture['message'], $result->message);
         $this->assertIsArray($result->toArray());
@@ -71,7 +71,7 @@ class RadarTest extends TestCase
     public function testRemoveListEntry(): void
     {
         $client = $this->createMockClient([['status' => 204]]);
-        $client->radar()->removeListEntry(type: \WorkOS\Resource\RadarListType::IpAddress, action: \WorkOS\Resource\RadarListAction::Block, entry: 'test_value');
+        $client->radar()->removeListEntry(type: \WorkOS\Resource\RadarListType::IPAddress, action: \WorkOS\Resource\RadarListAction::Block, entry: 'test_value');
         $request = $this->getLastRequest();
         $this->assertSame('DELETE', $request->getMethod());
         $this->assertStringEndsWith('radar/lists/ip_address/block', $request->getUri()->getPath());

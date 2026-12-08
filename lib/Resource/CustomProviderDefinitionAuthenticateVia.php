@@ -10,4 +10,5 @@ enum CustomProviderDefinitionAuthenticateVia: string
 {
     case RequestBody = 'request_body';
     case BasicAuthHeader = 'basic_auth_header';
+    case None = 'none';
 }

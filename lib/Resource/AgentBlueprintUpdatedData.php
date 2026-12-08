@@ -36,6 +36,13 @@ readonly class AgentBlueprintUpdatedData implements \JsonSerializable
         public string $createdAt,
         /** The timestamp when the agent blueprint was last updated. */
         public string $updatedAt,
+        /** How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. Absent from events emitted before this field was added. */
+        public ?ProtectedResourcePermissionKind $permissionsEnforcement = null,
+        /**
+         * Authorization methods that may mint grants or sessions for this blueprint: `api_key`, `mcp`, `ema`, and/or `agent_registration`. Absent from events emitted before this field was added.
+         * @var array<\WorkOS\Resource\AgentBlueprintAllowedAuthMethods>|null
+         */
+        public ?array $allowedAuthMethods = null,
         /**
          * Permissions forming the ceiling on what sessions minted from this blueprint may do, with the instance types that receive each one. Absent from events emitted before this field was added.
          * @var array<\WorkOS\Resource\AgentBlueprintUpdatedDataScopedPermission>|null
@@ -57,6 +64,8 @@ readonly class AgentBlueprintUpdatedData implements \JsonSerializable
             sessionSettings: AgentBlueprintUpdatedDataSessionSetting::fromArray($data['session_settings']),
             createdAt: $data['created_at'],
             updatedAt: $data['updated_at'],
+            permissionsEnforcement: isset($data['permissions_enforcement']) ? ProtectedResourcePermissionKind::from($data['permissions_enforcement']) : null,
+            allowedAuthMethods: isset($data['allowed_auth_methods']) ? array_map(fn ($item) => AgentBlueprintAllowedAuthMethods::from($item), $data['allowed_auth_methods']) : null,
             scopedPermissions: isset($data['scoped_permissions']) ? array_map(fn ($item) => AgentBlueprintUpdatedDataScopedPermission::fromArray($item), $data['scoped_permissions']) : null,
         );
     }
@@ -75,6 +84,8 @@ readonly class AgentBlueprintUpdatedData implements \JsonSerializable
             'created_at' => $this->createdAt,
             'updated_at' => $this->updatedAt,
         ] + array_filter([
+            'permissions_enforcement' => $this->permissionsEnforcement?->value,
+            'allowed_auth_methods' => $this->allowedAuthMethods !== null ? array_map(fn ($item) => $item->value, $this->allowedAuthMethods) : null,
             'scoped_permissions' => $this->scopedPermissions !== null ? array_map(fn ($item) => $item->jsonSerialize(), $this->scopedPermissions) : null,
         ], fn ($v) => $v !== null);
     }

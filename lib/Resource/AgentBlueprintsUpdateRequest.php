@@ -16,6 +16,15 @@ readonly class AgentBlueprintsUpdateRequest implements \JsonSerializable
         public ?string $name = null,
         /** Human-readable description of the agent blueprint. Pass `null` to clear it. */
         public ?string $description = null,
+        /** How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. `static` is only available to teams in the protected resources beta. */
+        public ?ProtectedResourcePermissionKind $permissionsEnforcement = null,
+        /**
+         * Authorization methods that may mint grants or sessions for this blueprint. Removing a method refuses new grants and sessions through it at once; grants already issued through it stay live unless `revoke_existing_grants` is `true`.
+         * @var array<\WorkOS\Resource\AgentBlueprintAllowedAuthMethods>|null
+         */
+        public ?array $allowedAuthMethods = null,
+        /** When `true`, revokes the live grants of this blueprint's agents that were issued through an authorization method the blueprint no longer allows after this update. Defaults to `false`. */
+        public ?bool $revokeExistingGrants = null,
         /**
          * Permissions forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment and may appear once.
          * @var array<\WorkOS\Resource\AgentBlueprintsUpdateRequestPermission|string>|null
@@ -35,6 +44,9 @@ readonly class AgentBlueprintsUpdateRequest implements \JsonSerializable
         return new self(
             name: $data['name'] ?? null,
             description: $data['description'] ?? null,
+            permissionsEnforcement: isset($data['permissions_enforcement']) ? ProtectedResourcePermissionKind::from($data['permissions_enforcement']) : null,
+            allowedAuthMethods: isset($data['allowed_auth_methods']) ? array_map(fn ($item) => AgentBlueprintAllowedAuthMethods::from($item), $data['allowed_auth_methods']) : null,
+            revokeExistingGrants: $data['revoke_existing_grants'] ?? null,
             permissions: $data['permissions'] ?? null,
             invocableBy: isset($data['invocable_by']) ? AgentBlueprintsUpdateRequestInvocableBy::fromArray($data['invocable_by']) : null,
             invocableAs: isset($data['invocable_as']) ? AgentBlueprintsUpdateRequestInvocableAs::fromArray($data['invocable_as']) : null,
@@ -48,6 +60,9 @@ readonly class AgentBlueprintsUpdateRequest implements \JsonSerializable
             'description' => $this->description,
         ] + array_filter([
             'name' => $this->name,
+            'permissions_enforcement' => $this->permissionsEnforcement?->value,
+            'allowed_auth_methods' => $this->allowedAuthMethods !== null ? array_map(fn ($item) => $item->value, $this->allowedAuthMethods) : null,
+            'revoke_existing_grants' => $this->revokeExistingGrants,
             'permissions' => $this->permissions,
             'invocable_by' => $this->invocableBy?->jsonSerialize(),
             'invocable_as' => $this->invocableAs?->jsonSerialize(),

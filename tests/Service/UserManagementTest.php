@@ -154,11 +154,11 @@ class UserManagementTest extends TestCase
         $this->assertStringEndsWith('user_management/authkit_oauth_resources/test_id', $request->getUri()->getPath());
     }
 
-    public function testListCorsOrigins(): void
+    public function testListCORSOrigins(): void
     {
         $fixture = $this->loadFixture('list_cors_origin_response');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->userManagement()->listCorsOrigins(before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal);
+        $result = $client->userManagement()->listCORSOrigins(before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal);
         $this->assertInstanceOf(\WorkOS\PaginatedResponse::class, $result);
         $request = $this->getLastRequest();
         $this->assertSame('GET', $request->getMethod());
@@ -170,11 +170,11 @@ class UserManagementTest extends TestCase
         $this->assertSame('normal', $query['order']);
     }
 
-    public function testCreateCorsOrigin(): void
+    public function testCreateCORSOrigin(): void
     {
         $fixture = $this->loadFixture('cors_origin_response');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->userManagement()->createCorsOrigin(origin: 'test_value');
+        $result = $client->userManagement()->createCORSOrigin(origin: 'test_value');
         $this->assertInstanceOf(\WorkOS\Resource\CORSOriginResponse::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['origin'], $result->origin);
@@ -186,10 +186,10 @@ class UserManagementTest extends TestCase
         $this->assertSame('test_value', $body['origin']);
     }
 
-    public function testDeleteCorsOrigin(): void
+    public function testDeleteCORSOrigin(): void
     {
         $client = $this->createMockClient([['status' => 204]]);
-        $client->userManagement()->deleteCorsOrigin(id: 'test_id');
+        $client->userManagement()->deleteCORSOrigin(id: 'test_id');
         $request = $this->getLastRequest();
         $this->assertSame('DELETE', $request->getMethod());
         $this->assertStringEndsWith('user_management/cors_origins/test_id', $request->getUri()->getPath());
@@ -307,7 +307,7 @@ class UserManagementTest extends TestCase
     {
         $fixture = $this->loadFixture('user');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->userManagement()->getIdentity('test_provider', 'test_idp_id');
+        $result = $client->userManagement()->getIdentity(provider: 'test_provider', idpId: 'test_idp_id');
         $this->assertInstanceOf(\WorkOS\Resource\User::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['email'], $result->email);
@@ -571,6 +571,47 @@ class UserManagementTest extends TestCase
         $this->assertSame('test_value', $body['content']);
     }
 
+    public function testListLogoutUris(): void
+    {
+        $fixture = $this->loadFixture('list_logout_uri');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->userManagement()->listLogoutUris(before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal);
+        $this->assertInstanceOf(\WorkOS\PaginatedResponse::class, $result);
+        $request = $this->getLastRequest();
+        $this->assertSame('GET', $request->getMethod());
+        $this->assertStringEndsWith('user_management/logout_uris', $request->getUri()->getPath());
+        parse_str($request->getUri()->getQuery(), $query);
+        $this->assertSame('test_value', $query['before']);
+        $this->assertSame('test_value', $query['after']);
+        $this->assertArrayHasKey('limit', $query);
+        $this->assertSame('normal', $query['order']);
+    }
+
+    public function testCreateLogoutUris(): void
+    {
+        $fixture = $this->loadFixture('logout_uri');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->userManagement()->createLogoutUris(uri: 'test_value');
+        $this->assertInstanceOf(\WorkOS\Resource\LogoutUri::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['uri'], $result->uri);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('POST', $request->getMethod());
+        $this->assertStringEndsWith('user_management/logout_uris', $request->getUri()->getPath());
+        $body = json_decode((string) $request->getBody(), true);
+        $this->assertSame('test_value', $body['uri']);
+    }
+
+    public function testDeleteLogoutUris(): void
+    {
+        $client = $this->createMockClient([['status' => 204]]);
+        $client->userManagement()->deleteLogoutUris('test_id');
+        $request = $this->getLastRequest();
+        $this->assertSame('DELETE', $request->getMethod());
+        $this->assertStringEndsWith('user_management/logout_uris/test_id', $request->getUri()->getPath());
+    }
+
     public function testCreateMagicAuth(): void
     {
         $fixture = $this->loadFixture('magic_auth_send_magic_auth_code_and_return_response');
@@ -631,6 +672,34 @@ class UserManagementTest extends TestCase
         $this->assertStringEndsWith('user_management/redirect_uris', $request->getUri()->getPath());
         $body = json_decode((string) $request->getBody(), true);
         $this->assertSame('test_value', $body['uri']);
+    }
+
+    public function testGetRedirectUris(): void
+    {
+        $fixture = $this->loadFixture('redirect_uri');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->userManagement()->getRedirectUris('test_id');
+        $this->assertInstanceOf(\WorkOS\Resource\RedirectUri::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['uri'], $result->uri);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('GET', $request->getMethod());
+        $this->assertStringEndsWith('user_management/redirect_uris/test_id', $request->getUri()->getPath());
+    }
+
+    public function testUpdateRedirectUris(): void
+    {
+        $fixture = $this->loadFixture('redirect_uri');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->userManagement()->updateRedirectUris('test_id');
+        $this->assertInstanceOf(\WorkOS\Resource\RedirectUri::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['uri'], $result->uri);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('PATCH', $request->getMethod());
+        $this->assertStringEndsWith('user_management/redirect_uris/test_id', $request->getUri()->getPath());
     }
 
     public function testDeleteRedirectUris(): void

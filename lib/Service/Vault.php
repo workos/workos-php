@@ -11,6 +11,10 @@ use WorkOS\Resource\DecryptResponse;
 use WorkOS\Resource\ObjectMetadata;
 use WorkOS\Resource\ObjectSummary;
 use WorkOS\Resource\ObjectWithoutValue;
+use WorkOS\Resource\UpdateVaultKeyResponse;
+use WorkOS\Resource\VaultKey;
+use WorkOS\Resource\VaultKeyMetadataResponse;
+use WorkOS\Resource\VaultKeySummary;
 use WorkOS\Resource\VaultObject;
 use WorkOS\Resource\VersionListResponse;
 
@@ -19,6 +23,39 @@ class Vault
     public function __construct(
         private readonly \WorkOS\HttpClient $client,
     ) {
+    }
+
+    /**
+     * List keys
+     *
+     * List the encryption keys in the environment with cursor-based pagination.
+     * @param int|null $limit Upper limit on the number of keys to return. Defaults to 10.
+     * @param string|null $before Cursor for the previous page of results.
+     * @param string|null $after Cursor for the next page of results.
+     * @param string|null $search JSON array of key context filters. Each filter has a `key` of `context_key`, `context_value` or `search` (either one) and a `value` to match, case-insensitively and in part. Values can contain only letters, numbers, `/`, `_` and `-`. Filters with different keys must all match; filters with the same key match if any of them does.
+     * @return \WorkOS\PaginatedResponse<\WorkOS\Resource\VaultKeySummary>
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function listKeys(
+        ?int $limit = null,
+        ?string $before = null,
+        ?string $after = null,
+        ?string $search = null,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\PaginatedResponse {
+        $query = array_filter([
+            'limit' => $limit,
+            'before' => $before,
+            'after' => $after,
+            'search' => $search,
+        ], fn ($v) => $v !== null);
+        return $this->client->requestPage(
+            method: 'GET',
+            path: 'vault/v1/keys',
+            query: $query,
+            modelClass: VaultKeySummary::class,
+            options: $options,
+        );
     }
 
     /**
@@ -70,6 +107,30 @@ class Vault
     }
 
     /**
+     * Get keys by context
+     *
+     * Look up the keys for a key context. Each key-value pair in `key_context` is looked up on its own and returns the key Vault uses for that pair. The response maps the ID of each key found to its metadata, in the same shape as getting a single key. Pairs with no key are left out, so the response is an empty object when none of them has a key. This request only reads keys; it never creates one.
+     * @param array<string, string> $keyContext The key context to look up, with at most 10 key-value pairs. Each pair is looked up on its own.
+     * @return \WorkOS\Resource\VaultKeyMetadataResponse
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function updateMetadata(
+        array $keyContext,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\VaultKeyMetadataResponse {
+        $body = [
+            'key_context' => $keyContext,
+        ];
+        $response = $this->client->request(
+            method: 'PUT',
+            path: 'vault/v1/keys/metadata',
+            body: $body,
+            options: $options,
+        );
+        return VaultKeyMetadataResponse::fromArray($response);
+    }
+
+    /**
      * Re-encrypt a data key
      *
      * Decrypt an existing data key and re-encrypt it under a new key context.
@@ -94,6 +155,71 @@ class Vault
             options: $options,
         );
         return CreateDataKeyResponse::fromArray($response);
+    }
+
+    /**
+     * Get a key
+     *
+     * Fetch the metadata of an encryption key.
+     * @param string $id Unique identifier of the key.
+     * @return \WorkOS\Resource\VaultKey
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function getKey(
+        string $id,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\VaultKey {
+        $response = $this->client->request(
+            method: 'GET',
+            path: 'vault/v1/keys/' . rawurlencode($id),
+            options: $options,
+        );
+        return VaultKey::fromArray($response);
+    }
+
+    /**
+     * Update a key's rotation period
+     *
+     * Set how often a key is automatically rotated. Automatic rotation is enabled if it isn't already.
+     * @param string $id Unique identifier of the key.
+     * @param int $rotationPeriod Number of days between automatic rotations, from 90 to 2560.
+     * @return \WorkOS\Resource\UpdateVaultKeyResponse
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function updateKey(
+        string $id,
+        int $rotationPeriod,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\UpdateVaultKeyResponse {
+        $body = [
+            'rotation_period' => $rotationPeriod,
+        ];
+        $response = $this->client->request(
+            method: 'PUT',
+            path: 'vault/v1/keys/' . rawurlencode($id),
+            body: $body,
+            options: $options,
+        );
+        return UpdateVaultKeyResponse::fromArray($response);
+    }
+
+    /**
+     * Delete a key
+     *
+     * Schedule a key managed by WorkOS Vault for deletion. The key stops working as soon as the deletion is scheduled, so it can no longer create or decrypt data keys. Its key material is destroyed after a waiting period of at least 7 days, on the `scheduled_deletion` date in the response. The key counts toward the environment's unique key limit until it is destroyed. Deleting a key that is already scheduled for deletion returns its existing deletion date. A scheduled deletion can't be canceled through the API.
+     * @param string $id Unique identifier of the key.
+     * @return void
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function deleteKey(
+        string $id,
+        ?\WorkOS\RequestOptions $options = null,
+    ): void {
+        $this->client->request(
+            method: 'DELETE',
+            path: 'vault/v1/keys/' . rawurlencode($id),
+            options: $options,
+        );
     }
 
     /**

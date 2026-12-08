@@ -16,10 +16,11 @@ enum ErrorBodyCode: string
     case ApplicationConsentRequired = 'application_consent_required';
     case AuthMethodDisabled = 'auth_method_disabled';
     case AuthMethodMismatch = 'auth_method_mismatch';
+    case AuthMethodNotAllowed = 'auth_method_not_allowed';
     case AuthenticationMethodNotAllowed = 'authentication_method_not_allowed';
     case AuthorizationResourceExternalIdConflict = 'authorization_resource_external_id_conflict';
     case BadRequest = 'bad_request';
-    case BothSAMLAndOidcOptionsProvided = 'both_saml_and_oidc_options_provided';
+    case BothSAMLAndOIDCOptionsProvided = 'both_saml_and_oidc_options_provided';
     case CannotDeactivatePendingOrganizationMembership = 'cannot_deactivate_pending_organization_membership';
     case CannotDeleteLastCertificate = 'cannot_delete_last_certificate';
     case CannotReactivatePendingOrganizationMembership = 'cannot_reactivate_pending_organization_membership';
@@ -42,6 +43,7 @@ enum ErrorBodyCode: string
     case ConnectionTypeNotUpdatable = 'connection_type_not_updatable';
     case ConnectionTypeOrOptionsRequired = 'connection_type_or_options_required';
     case DailyQuotaExceeded = 'daily_quota_exceeded';
+    case DefaultRedirectUriRequired = 'default_redirect_uri_required';
     case DirectorySyncDisabled = 'directory_sync_disabled';
     case DirectorySyncInProgress = 'directory_sync_in_progress';
     case DirectorySyncRateLimited = 'directory_sync_rate_limited';
@@ -52,6 +54,7 @@ enum ErrorBodyCode: string
     case DomainAlreadyVerified = 'domain_already_verified';
     case DuplicateEndpoint = 'duplicate_endpoint';
     case DuplicateGroupRoleAssignment = 'duplicate_group_role_assignment';
+    case DuplicateLogoutUri = 'duplicate_logout_uri';
     case EmailAlreadyInUse = 'email_already_in_use';
     case EmailAlreadyInvited = 'email_already_invited';
     case EmailAlreadyInvitedToOrganization = 'email_already_invited_to_organization';
@@ -79,6 +82,7 @@ enum ErrorBodyCode: string
     case ExternalAuthSessionAlreadyCompleted = 'external_auth_session_already_completed';
     case ExternalIdAlreadyInUse = 'external_id_already_in_use';
     case ExternalIdAlreadyUsed = 'external_id_already_used';
+    case GrantRevoked = 'grant_revoked';
     case GroupMembershipLimitExceeded = 'group_membership_limit_exceeded';
     case GroupMembershipUpdateOverlap = 'group_membership_update_overlap';
     case GroupRoleAssignmentUpdateOverlap = 'group_role_assignment_update_overlap';
@@ -95,6 +99,7 @@ enum ErrorBodyCode: string
     case InvalidIssuerMetadata = 'invalid_issuer_metadata';
     case InvalidIssuerUrl = 'invalid_issuer_url';
     case InvalidLocale = 'invalid_locale';
+    case InvalidLogoutUri = 'invalid_logout_uri';
     case InvalidMetadata = 'invalid_metadata';
     case InvalidOneTimeCode = 'invalid_one_time_code';
     case InvalidOrganization = 'invalid_organization';
@@ -109,28 +114,29 @@ enum ErrorBodyCode: string
     case InvalidState = 'invalid_state';
     case InvalidUrl = 'invalid_url';
     case InvalidUserAccessToken = 'invalid_user_access_token';
+    case InvalidWildcardLogoutUri = 'invalid_wildcard_logout_uri';
     case InvitationEmailNotSent = 'invitation_email_not_sent';
     case InviteAccepted = 'invite_accepted';
     case InviteExpired = 'invite_expired';
     case InviteHasAcceptedUserId = 'invite_has_accepted_user_id';
     case InviteNotPending = 'invite_not_pending';
     case InviteRevoked = 'invite_revoked';
-    case IpAddressRequired = 'ip_address_required';
+    case IPAddressRequired = 'ip_address_required';
     case IssuerAlreadyTrusted = 'issuer_already_trusted';
     case ItContactAlreadyExists = 'it_contact_already_exists';
     case ItContactInvitationAlreadyActive = 'it_contact_invitation_already_active';
     case KeyPairNotAccepted = 'key_pair_not_accepted';
     case LockTimeout = 'lock_timeout';
     case MaxAgeExceeded = 'max_age_exceeded';
-    case MfaChallenge = 'mfa_challenge';
-    case MfaEnrollment = 'mfa_enrollment';
+    case MFAChallenge = 'mfa_challenge';
+    case MFAEnrollment = 'mfa_enrollment';
     case MissingOrganizationIdOrResourceTypeSlug = 'missing_organization_id_or_resource_type_slug';
     case MissingUserIdOrOrganizationId = 'missing_user_id_or_organization_id';
     case MultipleRolesNotEnabled = 'multiple_roles_not_enabled';
     case NameAlreadyInUse = 'name_already_in_use';
     case NoPendingEmailChange = 'no_pending_email_change';
     case NotClaudeIssuer = 'not_claude_issuer';
-    case OidcOptionsRequired = 'oidc_options_required';
+    case OIDCOptionsRequired = 'oidc_options_required';
     case OneTimeCodeExpired = 'one_time_code_expired';
     case OneTimeCodePreviouslyUsed = 'one_time_code_previously_used';
     case OneTimeCodeTooManyAttempts = 'one_time_code_too_many_attempts';
@@ -154,6 +160,7 @@ enum ErrorBodyCode: string
     case PermissionSlugConflict = 'permission_slug_conflict';
     case PhoneNumberRequired = 'phone_number_required';
     case ProductionFeatureRequiresBilling = 'production_feature_requires_billing';
+    case ProtectedResourceInUse = 'protected_resource_in_use';
     case RadarChallenge = 'radar_challenge';
     case RadarEmailChallenge = 'radar_email_challenge';
     case RadarSignUpChallenge = 'radar_sign_up_challenge';
@@ -192,5 +199,6 @@ enum ErrorBodyCode: string
     case UserNotMemberOfOrganization = 'user_not_member_of_organization';
     case UserSessionEnded = 'user_session_ended';
     case VerificationIdRequired = 'verification_id_required';
+    case WildcardDefaultRedirectUriNotAllowed = 'wildcard_default_redirect_uri_not_allowed';
     case WrongAccount = 'wrong_account';
 }

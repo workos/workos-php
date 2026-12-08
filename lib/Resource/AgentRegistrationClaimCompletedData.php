@@ -30,6 +30,10 @@ readonly class AgentRegistrationClaimCompletedData implements \JsonSerializable
         public string $updatedAt,
         /** The ID of the organization the registration belongs to. */
         public ?string $organizationId = null,
+        /** The ID of the agent identity the registration belongs to after the claim. */
+        public ?string $agentIdentityId = null,
+        /** Whether this claim merged the registration's agent identity into an existing identity that already owned the claim email. When `true`, an `agent.identity.merged` event is also emitted. */
+        public ?bool $agentIdentityMerged = null,
     ) {
     }
 
@@ -45,6 +49,8 @@ readonly class AgentRegistrationClaimCompletedData implements \JsonSerializable
             createdAt: $data['created_at'],
             updatedAt: $data['updated_at'],
             organizationId: $data['organization_id'] ?? null,
+            agentIdentityId: $data['agent_identity_id'] ?? null,
+            agentIdentityMerged: $data['agent_identity_merged'] ?? null,
         );
     }
 
@@ -61,6 +67,8 @@ readonly class AgentRegistrationClaimCompletedData implements \JsonSerializable
             'updated_at' => $this->updatedAt,
         ] + array_filter([
             'organization_id' => $this->organizationId,
+            'agent_identity_id' => $this->agentIdentityId,
+            'agent_identity_merged' => $this->agentIdentityMerged,
         ], fn ($v) => $v !== null);
     }
 }

@@ -6,7 +6,7 @@ declare(strict_types=1);
 
 namespace WorkOS\Resource;
 
-readonly class RadarDetectionIpSignUps implements \JsonSerializable
+readonly class RadarDetectionIPSignUps implements \JsonSerializable
 {
     use JsonSerializableTrait;
 

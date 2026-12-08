@@ -102,7 +102,7 @@ class Connect
      * @param string|null $description
      * @param array<string>|null $scopes
      * @param array<\WorkOS\Resource\RedirectUriInput>|null $redirectUris
-     * @param bool|null $usesPkce
+     * @param bool|null $usesPKCE
      * @param string|null $organizationId
      * @return \WorkOS\Resource\ConnectApplication
      * @throws \WorkOS\Exception\WorkOSException
@@ -113,7 +113,7 @@ class Connect
         ?string $description = null,
         ?array $scopes = null,
         ?array $redirectUris = null,
-        ?bool $usesPkce = null,
+        ?bool $usesPKCE = null,
         ?string $organizationId = null,
         ?\WorkOS\RequestOptions $options = null,
     ): \WorkOS\Resource\ConnectApplication {
@@ -124,7 +124,7 @@ class Connect
             'description' => $description,
             'scopes' => $scopes,
             'redirect_uris' => $redirectUris,
-            'uses_pkce' => $usesPkce,
+            'uses_pkce' => $usesPKCE,
             'organization_id' => $organizationId,
         ], fn ($v) => $v !== null);
 

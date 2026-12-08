@@ -13,6 +13,162 @@ class PipesTest extends TestCase
 {
     use TestHelper;
 
+    public function testListOrganizationDataIntegrationConfigurations(): void
+    {
+        $fixture = $this->loadFixture('data_integration_configuration_list_response');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->pipes()->listOrganizationDataIntegrationConfigurations('test_organizationId');
+        $this->assertInstanceOf(\WorkOS\Resource\DataIntegrationConfigurationListResponse::class, $result);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('GET', $request->getMethod());
+        $this->assertStringEndsWith('organizations/test_organizationId/data_integration_configurations', $request->getUri()->getPath());
+    }
+
+    public function testUpdateOrganizationDataIntegrationConfiguration(): void
+    {
+        $fixture = $this->loadFixture('data_integration_configuration_response');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->pipes()->updateOrganizationDataIntegrationConfiguration('test_organizationId', 'test_slug');
+        $this->assertInstanceOf(\WorkOS\Resource\DataIntegrationConfigurationResponse::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['organization_id'], $result->organizationId);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('PUT', $request->getMethod());
+        $this->assertStringEndsWith('organizations/test_organizationId/data_integration_configurations/test_slug', $request->getUri()->getPath());
+    }
+
+    public function testGetOrganizationConnectedAccount(): void
+    {
+        $fixture = $this->loadFixture('connected_account');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->pipes()->getOrganizationConnectedAccount(organizationId: 'test_organization_id', slug: 'test_slug');
+        $this->assertInstanceOf(\WorkOS\Resource\ConnectedAccount::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['created_at'], $result->createdAt);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('GET', $request->getMethod());
+        $this->assertStringEndsWith('organizations/test_organization_id/connected_accounts/test_slug', $request->getUri()->getPath());
+    }
+
+    public function testCreateOrganizationConnectedAccount(): void
+    {
+        $fixture = $this->loadFixture('connected_account');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->pipes()->createOrganizationConnectedAccount(organizationId: 'test_organization_id', slug: 'test_slug', userId: 'test_value');
+        $this->assertInstanceOf(\WorkOS\Resource\ConnectedAccount::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['created_at'], $result->createdAt);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('POST', $request->getMethod());
+        $this->assertStringEndsWith('organizations/test_organization_id/connected_accounts/test_slug', $request->getUri()->getPath());
+        $body = json_decode((string) $request->getBody(), true);
+        $this->assertSame('test_value', $body['user_id']);
+    }
+
+    public function testUpdateOrganizationConnectedAccount(): void
+    {
+        $fixture = $this->loadFixture('connected_account');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->pipes()->updateOrganizationConnectedAccount(organizationId: 'test_organization_id', slug: 'test_slug', userId: 'test_value');
+        $this->assertInstanceOf(\WorkOS\Resource\ConnectedAccount::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['created_at'], $result->createdAt);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('PUT', $request->getMethod());
+        $this->assertStringEndsWith('organizations/test_organization_id/connected_accounts/test_slug', $request->getUri()->getPath());
+        $body = json_decode((string) $request->getBody(), true);
+        $this->assertSame('test_value', $body['user_id']);
+    }
+
+    public function testDeleteOrganizationConnectedAccount(): void
+    {
+        $client = $this->createMockClient([['status' => 204]]);
+        $client->pipes()->deleteOrganizationConnectedAccount(organizationId: 'test_organization_id', slug: 'test_slug');
+        $request = $this->getLastRequest();
+        $this->assertSame('DELETE', $request->getMethod());
+        $this->assertStringEndsWith('organizations/test_organization_id/connected_accounts/test_slug', $request->getUri()->getPath());
+    }
+
+    public function testListOrganizationDataProviders(): void
+    {
+        $fixture = $this->loadFixture('data_integrations_list_response');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->pipes()->listOrganizationDataProviders(organizationId: 'test_organization_id');
+        $this->assertInstanceOf(\WorkOS\Resource\DataIntegrationsListResponse::class, $result);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('GET', $request->getMethod());
+        $this->assertStringEndsWith('organizations/test_organization_id/data_providers', $request->getUri()->getPath());
+    }
+
+    public function testGetUserConnectedAccount(): void
+    {
+        $fixture = $this->loadFixture('connected_account');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->pipes()->getUserConnectedAccount(userId: 'test_user_id', slug: 'test_slug');
+        $this->assertInstanceOf(\WorkOS\Resource\ConnectedAccount::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['created_at'], $result->createdAt);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('GET', $request->getMethod());
+        $this->assertStringEndsWith('user_management/users/test_user_id/connected_accounts/test_slug', $request->getUri()->getPath());
+    }
+
+    public function testCreateUserConnectedAccount(): void
+    {
+        $fixture = $this->loadFixture('connected_account');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->pipes()->createUserConnectedAccount(userId: 'test_user_id', slug: 'test_slug');
+        $this->assertInstanceOf(\WorkOS\Resource\ConnectedAccount::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['created_at'], $result->createdAt);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('POST', $request->getMethod());
+        $this->assertStringEndsWith('user_management/users/test_user_id/connected_accounts/test_slug', $request->getUri()->getPath());
+    }
+
+    public function testUpdateUserConnectedAccount(): void
+    {
+        $fixture = $this->loadFixture('connected_account');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->pipes()->updateUserConnectedAccount(userId: 'test_user_id', slug: 'test_slug');
+        $this->assertInstanceOf(\WorkOS\Resource\ConnectedAccount::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['created_at'], $result->createdAt);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('PUT', $request->getMethod());
+        $this->assertStringEndsWith('user_management/users/test_user_id/connected_accounts/test_slug', $request->getUri()->getPath());
+    }
+
+    public function testDeleteUserConnectedAccount(): void
+    {
+        $client = $this->createMockClient([['status' => 204]]);
+        $client->pipes()->deleteUserConnectedAccount(userId: 'test_user_id', slug: 'test_slug');
+        $request = $this->getLastRequest();
+        $this->assertSame('DELETE', $request->getMethod());
+        $this->assertStringEndsWith('user_management/users/test_user_id/connected_accounts/test_slug', $request->getUri()->getPath());
+    }
+
+    public function testListUserDataProviders(): void
+    {
+        $fixture = $this->loadFixture('data_integrations_list_response');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->pipes()->listUserDataProviders(userId: 'test_user_id');
+        $this->assertInstanceOf(\WorkOS\Resource\DataIntegrationsListResponse::class, $result);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('GET', $request->getMethod());
+        $this->assertStringEndsWith('user_management/users/test_user_id/data_providers', $request->getUri()->getPath());
+    }
+
     public function testListDataIntegrations(): void
     {
         $fixture = $this->loadFixture('list_data_integration');
@@ -248,136 +404,6 @@ class PipesTest extends TestCase
         $this->assertStringEndsWith('data-integrations/test_provider/token', $request->getUri()->getPath());
         $body = json_decode((string) $request->getBody(), true);
         $this->assertSame('test_value', $body['user_id']);
-    }
-
-    public function testGetOrganizationConnectedAccount(): void
-    {
-        $fixture = $this->loadFixture('connected_account');
-        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->pipes()->getOrganizationConnectedAccount(organizationId: 'test_organization_id', slug: 'test_slug');
-        $this->assertInstanceOf(\WorkOS\Resource\ConnectedAccount::class, $result);
-        $this->assertSame($fixture['id'], $result->id);
-        $this->assertSame($fixture['created_at'], $result->createdAt);
-        $this->assertIsArray($result->toArray());
-        $request = $this->getLastRequest();
-        $this->assertSame('GET', $request->getMethod());
-        $this->assertStringEndsWith('organizations/test_organization_id/connected_accounts/test_slug', $request->getUri()->getPath());
-    }
-
-    public function testCreateOrganizationConnectedAccount(): void
-    {
-        $fixture = $this->loadFixture('connected_account');
-        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->pipes()->createOrganizationConnectedAccount(organizationId: 'test_organization_id', slug: 'test_slug', userId: 'test_value');
-        $this->assertInstanceOf(\WorkOS\Resource\ConnectedAccount::class, $result);
-        $this->assertSame($fixture['id'], $result->id);
-        $this->assertSame($fixture['created_at'], $result->createdAt);
-        $this->assertIsArray($result->toArray());
-        $request = $this->getLastRequest();
-        $this->assertSame('POST', $request->getMethod());
-        $this->assertStringEndsWith('organizations/test_organization_id/connected_accounts/test_slug', $request->getUri()->getPath());
-        $body = json_decode((string) $request->getBody(), true);
-        $this->assertSame('test_value', $body['user_id']);
-    }
-
-    public function testUpdateOrganizationConnectedAccount(): void
-    {
-        $fixture = $this->loadFixture('connected_account');
-        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->pipes()->updateOrganizationConnectedAccount(organizationId: 'test_organization_id', slug: 'test_slug', userId: 'test_value');
-        $this->assertInstanceOf(\WorkOS\Resource\ConnectedAccount::class, $result);
-        $this->assertSame($fixture['id'], $result->id);
-        $this->assertSame($fixture['created_at'], $result->createdAt);
-        $this->assertIsArray($result->toArray());
-        $request = $this->getLastRequest();
-        $this->assertSame('PUT', $request->getMethod());
-        $this->assertStringEndsWith('organizations/test_organization_id/connected_accounts/test_slug', $request->getUri()->getPath());
-        $body = json_decode((string) $request->getBody(), true);
-        $this->assertSame('test_value', $body['user_id']);
-    }
-
-    public function testDeleteOrganizationConnectedAccount(): void
-    {
-        $client = $this->createMockClient([['status' => 204]]);
-        $client->pipes()->deleteOrganizationConnectedAccount(organizationId: 'test_organization_id', slug: 'test_slug');
-        $request = $this->getLastRequest();
-        $this->assertSame('DELETE', $request->getMethod());
-        $this->assertStringEndsWith('organizations/test_organization_id/connected_accounts/test_slug', $request->getUri()->getPath());
-    }
-
-    public function testListOrganizationDataProviders(): void
-    {
-        $fixture = $this->loadFixture('data_integrations_list_response');
-        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->pipes()->listOrganizationDataProviders(organizationId: 'test_organization_id');
-        $this->assertInstanceOf(\WorkOS\Resource\DataIntegrationsListResponse::class, $result);
-        $this->assertIsArray($result->toArray());
-        $request = $this->getLastRequest();
-        $this->assertSame('GET', $request->getMethod());
-        $this->assertStringEndsWith('organizations/test_organization_id/data_providers', $request->getUri()->getPath());
-    }
-
-    public function testGetUserConnectedAccount(): void
-    {
-        $fixture = $this->loadFixture('connected_account');
-        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->pipes()->getUserConnectedAccount(userId: 'test_user_id', slug: 'test_slug');
-        $this->assertInstanceOf(\WorkOS\Resource\ConnectedAccount::class, $result);
-        $this->assertSame($fixture['id'], $result->id);
-        $this->assertSame($fixture['created_at'], $result->createdAt);
-        $this->assertIsArray($result->toArray());
-        $request = $this->getLastRequest();
-        $this->assertSame('GET', $request->getMethod());
-        $this->assertStringEndsWith('user_management/users/test_user_id/connected_accounts/test_slug', $request->getUri()->getPath());
-    }
-
-    public function testCreateUserConnectedAccount(): void
-    {
-        $fixture = $this->loadFixture('connected_account');
-        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->pipes()->createUserConnectedAccount(userId: 'test_user_id', slug: 'test_slug');
-        $this->assertInstanceOf(\WorkOS\Resource\ConnectedAccount::class, $result);
-        $this->assertSame($fixture['id'], $result->id);
-        $this->assertSame($fixture['created_at'], $result->createdAt);
-        $this->assertIsArray($result->toArray());
-        $request = $this->getLastRequest();
-        $this->assertSame('POST', $request->getMethod());
-        $this->assertStringEndsWith('user_management/users/test_user_id/connected_accounts/test_slug', $request->getUri()->getPath());
-    }
-
-    public function testUpdateUserConnectedAccount(): void
-    {
-        $fixture = $this->loadFixture('connected_account');
-        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->pipes()->updateUserConnectedAccount(userId: 'test_user_id', slug: 'test_slug');
-        $this->assertInstanceOf(\WorkOS\Resource\ConnectedAccount::class, $result);
-        $this->assertSame($fixture['id'], $result->id);
-        $this->assertSame($fixture['created_at'], $result->createdAt);
-        $this->assertIsArray($result->toArray());
-        $request = $this->getLastRequest();
-        $this->assertSame('PUT', $request->getMethod());
-        $this->assertStringEndsWith('user_management/users/test_user_id/connected_accounts/test_slug', $request->getUri()->getPath());
-    }
-
-    public function testDeleteUserConnectedAccount(): void
-    {
-        $client = $this->createMockClient([['status' => 204]]);
-        $client->pipes()->deleteUserConnectedAccount(userId: 'test_user_id', slug: 'test_slug');
-        $request = $this->getLastRequest();
-        $this->assertSame('DELETE', $request->getMethod());
-        $this->assertStringEndsWith('user_management/users/test_user_id/connected_accounts/test_slug', $request->getUri()->getPath());
-    }
-
-    public function testListUserDataProviders(): void
-    {
-        $fixture = $this->loadFixture('data_integrations_list_response');
-        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->pipes()->listUserDataProviders(userId: 'test_user_id');
-        $this->assertInstanceOf(\WorkOS\Resource\DataIntegrationsListResponse::class, $result);
-        $this->assertIsArray($result->toArray());
-        $request = $this->getLastRequest();
-        $this->assertSame('GET', $request->getMethod());
-        $this->assertStringEndsWith('user_management/users/test_user_id/data_providers', $request->getUri()->getPath());
     }
 
     public function testPaginationBoundary(): void

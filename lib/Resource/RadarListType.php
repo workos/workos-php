@@ -8,7 +8,7 @@ namespace WorkOS\Resource;
 
 enum RadarListType: string
 {
-    case IpAddress = 'ip_address';
+    case IPAddress = 'ip_address';
     case Domain = 'domain';
     case Email = 'email';
     case Device = 'device';

@@ -6,7 +6,7 @@ declare(strict_types=1);
 
 namespace WorkOS\Resource;
 
-enum RadarDetectionBotDetectionDetailsIpRisk: string
+enum RadarDetectionBotDetectionDetailsIPRisk: string
 {
     case Abuser = 'abuser';
     case Anonymous = 'anonymous';

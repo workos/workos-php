@@ -6,31 +6,31 @@ declare(strict_types=1);
 
 namespace WorkOS\Resource;
 
-readonly class PkceNotSupportedOAuthErrorBody implements \JsonSerializable
+readonly class WildcardDefaultRedirectUriNotAllowedErrorBody implements \JsonSerializable
 {
     use JsonSerializableTrait;
 
     public function __construct(
-        /** The OAuth error code. */
-        public string $error,
+        /** The error code identifying the type of error. */
+        public string $code,
         /** A human-readable description of the error. */
-        public string $errorDescription,
+        public string $message,
     ) {
     }
 
     public static function fromArray(array $data): self
     {
         return new self(
-            error: $data['error'] ?? 'pkce_not_supported',
-            errorDescription: $data['error_description'],
+            code: $data['code'] ?? 'wildcard_default_redirect_uri_not_allowed',
+            message: $data['message'],
         );
     }
 
     public function toArray(): array
     {
         return [
-            'error' => $this->error,
-            'error_description' => $this->errorDescription,
+            'code' => $this->code,
+            'message' => $this->message,
         ];
     }
 }

@@ -16,10 +16,16 @@ readonly class ApplicationTokenExchangeFailedData implements \JsonSerializable
         public string $grantType,
         /** The client ID of the application that made the token request. */
         public string $clientId,
-        /** The issuer the presented token claims. It is not verified, and is `null` when the token could not be read. */
+        /** The issuer the presented token claims. It is verified only when `signature_verified` is `true`, and is `null` when the token could not be read. */
         public ?string $issuer,
         /** Why the token exchange failed. */
         public ApplicationTokenExchangeFailedDataError $error,
+        /** The email address the presented token names. WorkOS has not verified it, and it is `null` when the token could not be read or names no email address. */
+        public ?string $unverifiedEmail = null,
+        /** The domain of the email address the presented token names. WorkOS has not verified the domain, and it is `null` when the token could not be read or names no email address. */
+        public ?string $unverifiedEmailDomain = null,
+        /** Whether the signature of the presented token was verified before the exchange failed. */
+        public ?bool $signatureVerified = null,
     ) {
     }
 
@@ -30,6 +36,9 @@ readonly class ApplicationTokenExchangeFailedData implements \JsonSerializable
             clientId: $data['client_id'],
             issuer: $data['issuer'] ?? null,
             error: ApplicationTokenExchangeFailedDataError::fromArray($data['error']),
+            unverifiedEmail: $data['unverified_email'] ?? null,
+            unverifiedEmailDomain: $data['unverified_email_domain'] ?? null,
+            signatureVerified: $data['signature_verified'] ?? null,
         );
     }
 
@@ -40,6 +49,10 @@ readonly class ApplicationTokenExchangeFailedData implements \JsonSerializable
             'client_id' => $this->clientId,
             'issuer' => $this->issuer,
             'error' => $this->error->jsonSerialize(),
-        ];
+            'unverified_email' => $this->unverifiedEmail,
+            'unverified_email_domain' => $this->unverifiedEmailDomain,
+        ] + array_filter([
+            'signature_verified' => $this->signatureVerified,
+        ], fn ($v) => $v !== null);
     }
 }
