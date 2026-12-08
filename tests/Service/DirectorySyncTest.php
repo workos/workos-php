@@ -71,7 +71,7 @@ class DirectorySyncTest extends TestCase
     {
         $fixture = $this->loadFixture('list_directory_group');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->directorySync()->listGroupsForDirectory('test_directoryId', before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal, user: 'test_value');
+        $result = $client->directorySync()->listGroupsForDirectory(directoryId: 'test_directoryId', before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal, user: 'test_value');
         $this->assertInstanceOf(\WorkOS\PaginatedResponse::class, $result);
         $request = $this->getLastRequest();
         $this->assertSame('GET', $request->getMethod());
@@ -88,7 +88,7 @@ class DirectorySyncTest extends TestCase
     {
         $fixture = $this->loadFixture('directory_group');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->directorySync()->getGroupForDirectory('test_directoryId', 'test_groupId');
+        $result = $client->directorySync()->getGroupForDirectory(directoryId: 'test_directoryId', groupId: 'test_groupId');
         $this->assertInstanceOf(\WorkOS\Resource\DirectoryGroup::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['idp_id'], $result->idpId);
@@ -102,7 +102,7 @@ class DirectorySyncTest extends TestCase
     {
         $fixture = $this->loadFixture('list_directory_user');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->directorySync()->listUsersForDirectory('test_directoryId', before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal, group: 'test_value', idpId: 'test_value', email: 'test_value');
+        $result = $client->directorySync()->listUsersForDirectory(directoryId: 'test_directoryId', before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal, group: 'test_value', idpId: 'test_value', email: 'test_value');
         $this->assertInstanceOf(\WorkOS\PaginatedResponse::class, $result);
         $request = $this->getLastRequest();
         $this->assertSame('GET', $request->getMethod());
@@ -121,7 +121,7 @@ class DirectorySyncTest extends TestCase
     {
         $fixture = $this->loadFixture('directory_user');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->directorySync()->getUserForDirectory('test_directoryId', 'test_userId');
+        $result = $client->directorySync()->getUserForDirectory(directoryId: 'test_directoryId', userId: 'test_userId');
         $this->assertInstanceOf(\WorkOS\Resource\DirectoryUser::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['directory_id'], $result->directoryId);

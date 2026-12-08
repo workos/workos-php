@@ -61,6 +61,8 @@ class Agents
      * Creates an agent blueprint: the template describing what an agent may do (its permission ceiling), who may invoke it, and the lifetimes of its sessions.
      * @param string $name Human-readable name of the agent blueprint.
      * @param string|null $description Human-readable description of the agent blueprint.
+     * @param \WorkOS\Resource\ProtectedResourcePermissionKind|null $permissionsEnforcement How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. Defaults to `rbac`. `static` is only available to teams in the protected resources beta.
+     * @param array<\WorkOS\Resource\AgentBlueprintAllowedAuthMethods>|null $allowedAuthMethods Authorization methods that may mint grants or sessions for this blueprint, within what the environment allows: `api_key`, `mcp`, `ema`, and `agent_registration`. Defaults to `api_key`, `mcp` and `ema`. An empty list allows none.
      * @param array<\WorkOS\Resource\AgentBlueprintsCreateRequestPermission|string>|null $permissions Permissions forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment and may appear once.
      * @param \WorkOS\Resource\AgentBlueprintsCreateRequestInvocableBy|null $invocableBy Who may mint sessions from this blueprint.
      * @param \WorkOS\Resource\AgentBlueprintsCreateRequestInvocableAs|null $invocableAs How sessions may be minted from this blueprint.
@@ -76,10 +78,14 @@ class Agents
         ?\WorkOS\Resource\AgentBlueprintsCreateRequestInvocableAs $invocableAs = null,
         ?\WorkOS\Resource\AgentBlueprintsCreateRequestSessionSetting $sessionSettings = null,
         ?\WorkOS\RequestOptions $options = null,
+        ?\WorkOS\Resource\ProtectedResourcePermissionKind $permissionsEnforcement = null,
+        ?array $allowedAuthMethods = null,
     ): \WorkOS\Resource\AgentBlueprint {
         $body = array_filter([
             'name' => $name,
             'description' => $description,
+            'permissions_enforcement' => $permissionsEnforcement?->value,
+            'allowed_auth_methods' => $allowedAuthMethods,
             'permissions' => $permissions,
             'invocable_by' => $invocableBy,
             'invocable_as' => $invocableAs,
@@ -121,6 +127,9 @@ class Agents
      * @param string $agentBlueprintId The unique ID of the agent blueprint.
      * @param string|null $name Human-readable name of the agent blueprint.
      * @param string|null $description Human-readable description of the agent blueprint. Pass `null` to clear it.
+     * @param \WorkOS\Resource\ProtectedResourcePermissionKind|null $permissionsEnforcement How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. `static` is only available to teams in the protected resources beta.
+     * @param array<\WorkOS\Resource\AgentBlueprintAllowedAuthMethods>|null $allowedAuthMethods Authorization methods that may mint grants or sessions for this blueprint. Removing a method refuses new grants and sessions through it at once; grants already issued through it stay live unless `revoke_existing_grants` is `true`.
+     * @param bool|null $revokeExistingGrants When `true`, revokes the live grants of this blueprint's agents that were issued through an authorization method the blueprint no longer allows after this update. Defaults to `false`.
      * @param array<\WorkOS\Resource\AgentBlueprintsUpdateRequestPermission|string>|null $permissions Permissions forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment and may appear once.
      * @param \WorkOS\Resource\AgentBlueprintsUpdateRequestInvocableBy|null $invocableBy Who may mint sessions from this blueprint. Omitted lists are left unchanged.
      * @param \WorkOS\Resource\AgentBlueprintsUpdateRequestInvocableAs|null $invocableAs How sessions may be minted from this blueprint. Omitted lists are left unchanged.
@@ -137,10 +146,16 @@ class Agents
         ?\WorkOS\Resource\AgentBlueprintsUpdateRequestInvocableAs $invocableAs = null,
         ?\WorkOS\Resource\AgentBlueprintsUpdateRequestSessionSetting $sessionSettings = null,
         ?\WorkOS\RequestOptions $options = null,
+        ?\WorkOS\Resource\ProtectedResourcePermissionKind $permissionsEnforcement = null,
+        ?array $allowedAuthMethods = null,
+        ?bool $revokeExistingGrants = null,
     ): \WorkOS\Resource\AgentBlueprint {
         $body = array_filter([
             'name' => $name,
             'description' => $description,
+            'permissions_enforcement' => $permissionsEnforcement?->value,
+            'allowed_auth_methods' => $allowedAuthMethods,
+            'revoke_existing_grants' => $revokeExistingGrants,
             'permissions' => $permissions,
             'invocable_by' => $invocableBy,
             'invocable_as' => $invocableAs,

@@ -202,7 +202,7 @@ class AuthorizationTest extends TestCase
     public function testUpdateRoleAssignments(): void
     {
         $client = $this->createMockClient([['status' => 200, 'body' => []]]);
-        $client->authorization()->updateRoleAssignments('test_organization_membership_id');
+        $client->authorization()->updateRoleAssignments(organizationMembershipId: 'test_organization_membership_id');
         $request = $this->getLastRequest();
         $this->assertSame('PATCH', $request->getMethod());
         $this->assertStringEndsWith('authorization/organization_memberships/test_organization_membership_id/role_assignments', $request->getUri()->getPath());

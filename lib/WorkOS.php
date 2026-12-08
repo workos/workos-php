@@ -23,8 +23,8 @@ use WorkOS\Service\OrganizationMembershipService;
 use WorkOS\Service\Organizations;
 use WorkOS\Service\OrganizationsIssuerTrusts;
 use WorkOS\Service\Pipes;
-use WorkOS\Service\PipesProvider;
 use WorkOS\Service\PlatformTeams;
+use WorkOS\Service\ProtectedResources;
 use WorkOS\Service\Radar;
 use WorkOS\Service\SSO;
 use WorkOS\Service\UserManagement;
@@ -63,18 +63,18 @@ class WorkOS
     private ?Service\Authorization $authorization = null;
     private ?Service\ClientApi $clientApi = null;
     private ?Service\SSO $sso = null;
-    private ?Service\Pipes $pipes = null;
     private ?Service\DirectorySync $directorySync = null;
     private ?Service\Events $events = null;
     private ?Service\FeatureFlags $featureFlags = null;
     private ?Service\OrganizationDomains $organizationDomains = null;
     private ?Service\Organizations $organizations = null;
     private ?Service\ApiKeys $apiKeys = null;
-    private ?Service\PipesProvider $pipesProvider = null;
     private ?Service\Groups $groups = null;
+    private ?Service\Pipes $pipes = null;
     private ?Service\OrganizationsIssuerTrusts $organizationsIssuerTrusts = null;
     private ?Service\PlatformTeams $platformTeams = null;
     private ?Service\AdminPortal $adminPortal = null;
+    private ?Service\ProtectedResources $protectedResources = null;
     private ?Service\Radar $radar = null;
     private ?Service\UserManagement $userManagement = null;
     private ?Service\OrganizationMembershipService $organizationMembership = null;
@@ -127,11 +127,6 @@ class WorkOS
         return $this->sso ??= new Service\SSO($this->httpClient);
     }
 
-    public function pipes(): Pipes
-    {
-        return $this->pipes ??= new Service\Pipes($this->httpClient);
-    }
-
     public function directorySync(): DirectorySync
     {
         return $this->directorySync ??= new Service\DirectorySync($this->httpClient);
@@ -162,14 +157,14 @@ class WorkOS
         return $this->apiKeys ??= new Service\ApiKeys($this->httpClient);
     }
 
-    public function pipesProvider(): PipesProvider
-    {
-        return $this->pipesProvider ??= new Service\PipesProvider($this->httpClient);
-    }
-
     public function groups(): Groups
     {
         return $this->groups ??= new Service\Groups($this->httpClient);
+    }
+
+    public function pipes(): Pipes
+    {
+        return $this->pipes ??= new Service\Pipes($this->httpClient);
     }
 
     public function organizationsIssuerTrusts(): OrganizationsIssuerTrusts
@@ -185,6 +180,11 @@ class WorkOS
     public function adminPortal(): AdminPortal
     {
         return $this->adminPortal ??= new Service\AdminPortal($this->httpClient);
+    }
+
+    public function protectedResources(): ProtectedResources
+    {
+        return $this->protectedResources ??= new Service\ProtectedResources($this->httpClient);
     }
 
     public function radar(): Radar
