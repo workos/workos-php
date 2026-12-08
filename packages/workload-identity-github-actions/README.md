@@ -25,21 +25,20 @@ use WorkOS\WorkloadIdentity\Credentials;
 use WorkOS\WorkloadIdentity\GitHubActions\GitHubActions;
 
 $credentials = new Credentials(
-    identityTokenProvider: GitHubActions::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT'),
+    identityTokenProvider: GitHubActions::create(),
     clientId: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
-    tokenUrl: 'https://auth.example.com/oauth2/token',
 );
 
 $workos = Client::create($credentials);
 ```
 
-The argument to `GitHubActions::create()` is the audience the token is requested for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
+`GitHubActions::create()` takes no argument. The credentials pass the provider the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
 
-`Credentials` reads the client ID from `WORKOS_CLIENT_ID` when it is not passed. That is the only environment variable it reads; the token URL is always passed in code. See [Workload identity](https://github.com/workos/workos-php#workload-identity) in the SDK's README for every setting.
+`Credentials` reads the client ID from `WORKOS_CLIENT_ID` when it is not passed. That is the only environment variable it reads. The token URL defaults to `https://signin.workos.com/oauth2/token`. See [Workload identity](https://github.com/workos/workos-php#workload-identity) in the SDK's README for every setting.
 
 ## How it works
 
-On each call the provider reads `ACTIONS_ID_TOKEN_REQUEST_URL` and `ACTIONS_ID_TOKEN_REQUEST_TOKEN`, which GitHub sets for jobs that have the permission, and requests a token for the audience. It keeps no cache and does not retry; the SDK calls it again for every exchange attempt.
+On each call the provider reads `ACTIONS_ID_TOKEN_REQUEST_URL` and `ACTIONS_ID_TOKEN_REQUEST_TOKEN`, which GitHub sets for jobs that have the permission, and requests a token for the audience that the credentials pass. It keeps no cache and does not retry; the SDK calls it again for every exchange attempt.
 
 ## Development
 

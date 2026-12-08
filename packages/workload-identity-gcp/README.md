@@ -18,21 +18,20 @@ use WorkOS\WorkloadIdentity\Credentials;
 use WorkOS\WorkloadIdentity\Gcp\GcpMetadata;
 
 $credentials = new Credentials(
-    identityTokenProvider: GcpMetadata::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT'),
+    identityTokenProvider: GcpMetadata::create(),
     clientId: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
-    tokenUrl: 'https://auth.example.com/oauth2/token',
 );
 
 $workos = Client::create($credentials);
 ```
 
-The argument to `GcpMetadata::create()` is the audience the token is requested for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
+`GcpMetadata::create()` takes no argument. The credentials pass the provider the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
 
-`Credentials` reads the client ID from `WORKOS_CLIENT_ID` when it is not passed. That is the only environment variable it reads; the token URL is always passed in code. See [Workload identity](https://github.com/workos/workos-php#workload-identity) in the SDK's README for every setting.
+`Credentials` reads the client ID from `WORKOS_CLIENT_ID` when it is not passed. That is the only environment variable it reads. The token URL defaults to `https://signin.workos.com/oauth2/token`. See [Workload identity](https://github.com/workos/workos-php#workload-identity) in the SDK's README for every setting.
 
 ## How it works
 
-On each call the provider asks the GCP metadata server for an identity token for the workload's default service account. It works wherever the metadata server is reachable: Compute Engine, GKE, Cloud Run, Cloud Functions and App Engine. It keeps no cache and does not retry; the SDK calls it again for every exchange attempt.
+On each call the provider asks the GCP metadata server for an identity token for the workload's default service account, with the audience that the credentials pass. It works wherever the metadata server is reachable: Compute Engine, GKE, Cloud Run, Cloud Functions and App Engine. It keeps no cache and does not retry; the SDK calls it again for every exchange attempt.
 
 ## Development
 

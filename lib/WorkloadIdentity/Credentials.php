@@ -35,7 +35,13 @@ final class Credentials implements CredentialsContract
 
     public const GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:jwt-bearer';
 
+    /** The WorkOS token endpoint. One URL serves every environment. */
+    public const DEFAULT_TOKEN_URL = 'https://signin.workos.com/oauth2/token';
+
     public const DEFAULT_RESOURCE = 'https://api.workos.com';
+
+    /** WorkOS sets the audience of a client to this prefix and the client ID. */
+    private const AUDIENCE_PREFIX = 'urn:workos:client:';
 
     private const REFRESH_THRESHOLD_SECONDS = 60.0;
 
@@ -52,6 +58,13 @@ final class Credentials implements CredentialsContract
 
     public readonly string $clientId;
 
+    /**
+     * The audience the identity token must carry: `urn:workos:client:<clientId>`.
+     * WorkOS sets it from the client ID, so it is not a setting. The
+     * credentials pass it to the identity token provider on every call.
+     */
+    public readonly string $audience;
+
     public readonly string $tokenUrl;
 
     /** Null when no environment ID is set; the environment header is then not sent. */
@@ -61,7 +74,7 @@ final class Credentials implements CredentialsContract
 
     public readonly ?string $scope;
 
-    /** @var \Closure(): string */
+    /** @var \Closure(string): string */
     private readonly \Closure $identityTokenProvider;
 
     /**
@@ -84,16 +97,16 @@ final class Credentials implements CredentialsContract
     private int $generation = 0;
 
     /**
-     * @param IdentityTokenProvider|callable(): string $identityTokenProvider Returns the workload's JWT. Called for every exchange attempt. White space around the JWT is removed before it is sent.
-     * @param string|null                              $clientId              The M2M application's client ID. Defaults to `WORKOS_CLIENT_ID`.
-     * @param string|null                              $tokenUrl              The token exchange endpoint, an `https` URL with no user name or password. Required: there is no built-in default, and no environment variable is read for it.
-     * @param string|null                              $environmentId         Optional, and set only here: no environment variable is read for it. When set, it is sent as the `x-url-environment-id` header on every API request; when left out, null or empty, the header is not sent. The server binds a workload identity client to exactly one environment, so the header selects nothing: it is a safety check, and a value that names a different environment gets `403 environment_mismatch`.
-     * @param string|null                              $resource              The `resource` form field. Defaults to `https://api.workos.com`.
-     * @param string|null                              $scope                 The `scope` form field. Optional, and set only here: no environment variable is read for it. Left out of the form when not set or empty.
-     * @param (callable(): float)|null                 $clock                 Seconds on a monotonic clock. Leave unset outside tests.
-     * @param (callable(int): void)|null               $sleeper               Waits the given number of microseconds between exchange attempts. Leave unset outside tests.
+     * @param IdentityTokenProvider|callable(string): string $identityTokenProvider Returns the workload's JWT. Called for every exchange attempt, with the audience of the client, `urn:workos:client:<clientId>`, as its argument. White space around the JWT is removed before it is sent.
+     * @param string|null                                    $clientId              The M2M application's client ID. Defaults to `WORKOS_CLIENT_ID`. The audience comes from it.
+     * @param string|null                                    $tokenUrl              The token exchange endpoint. Defaults to `https://signin.workos.com/oauth2/token`, which serves every environment. Set only here: no environment variable is read for it. Null or an empty string counts as not set. A token URL that is set must be an absolute `https` URL with no user name or password.
+     * @param string|null                                    $environmentId         Optional, and set only here: no environment variable is read for it. When set, it is sent as the `x-url-environment-id` header on every API request; when left out, null or empty, the header is not sent. The server binds a workload identity client to exactly one environment, so the header selects nothing: it is a safety check, and a value that names a different environment gets `403 environment_mismatch`.
+     * @param string|null                                    $resource              The `resource` form field. Defaults to `https://api.workos.com`.
+     * @param string|null                                    $scope                 The `scope` form field. Optional, and set only here: no environment variable is read for it. Left out of the form when not set or empty.
+     * @param (callable(): float)|null                       $clock                 Seconds on a monotonic clock. Leave unset outside tests.
+     * @param (callable(int): void)|null                     $sleeper               Waits the given number of microseconds between exchange attempts. Leave unset outside tests.
      *
-     * @throws WorkloadIdentityException with `invalid_configuration` when the client ID is missing from both the argument and `WORKOS_CLIENT_ID`, when the token URL is missing, when the token URL is not an absolute `https` URL, or when the token URL carries a user name or a password.
+     * @throws WorkloadIdentityException with `invalid_configuration` when the client ID is missing from both the argument and `WORKOS_CLIENT_ID`, when the token URL is not an absolute `https` URL, or when the token URL carries a user name or a password.
      */
     public function __construct(
         IdentityTokenProvider|callable $identityTokenProvider,
@@ -108,10 +121,11 @@ final class Credentials implements CredentialsContract
         $this->identityTokenProvider = $identityTokenProvider instanceof IdentityTokenProvider
             ? $identityTokenProvider->getIdentityToken(...)
             // The return type makes PHP reject a callable that returns anything but a string.
-            : static fn (): string => $identityTokenProvider();
+            : static fn (string $audience): string => $identityTokenProvider($audience);
 
-        $this->clientId = self::required($clientId, 'clientId', 'WORKOS_CLIENT_ID');
-        $this->tokenUrl = self::httpsUrl(self::required($tokenUrl, 'tokenUrl'));
+        $this->clientId = self::clientId($clientId);
+        $this->audience = self::AUDIENCE_PREFIX . $this->clientId;
+        $this->tokenUrl = self::httpsUrl($tokenUrl !== null && $tokenUrl !== '' ? $tokenUrl : self::DEFAULT_TOKEN_URL);
         $this->environmentId = $environmentId !== '' ? $environmentId : null;
         $this->resource = $resource !== null && $resource !== '' ? $resource : self::DEFAULT_RESOURCE;
         $this->scope = $scope !== '' ? $scope : null;
@@ -194,7 +208,7 @@ final class Credentials implements CredentialsContract
                 // Called again on every attempt: the token may have rotated.
                 // Trimmed once, here: the form carries the trimmed token, and
                 // the redaction looks for the string the form carried.
-                $assertion = trim(($this->identityTokenProvider)());
+                $assertion = trim(($this->identityTokenProvider)($this->audience));
                 if ($assertion === '') {
                     throw new \UnexpectedValueException('The identity token provider returned an empty token.');
                 }
@@ -388,20 +402,16 @@ final class Credentials implements CredentialsContract
     }
 
     /**
-     * A required setting. Only a setting that names a variable falls back to
-     * the environment; the client ID is the one that does.
+     * The client ID: the one required setting, and the one setting that
+     * falls back to the environment.
      */
-    private static function required(?string $value, string $field, ?string $variable = null): string
+    private static function clientId(?string $value): string
     {
-        if ($variable !== null) {
-            $value ??= self::env($variable);
-        }
+        $value ??= self::env('WORKOS_CLIENT_ID');
         if ($value === null || $value === '') {
             throw new WorkloadIdentityException(
                 WorkloadIdentityException::INVALID_CONFIGURATION,
-                $variable !== null
-                    ? sprintf('%s is required (or set %s)', $field, $variable)
-                    : sprintf('%s is required', $field),
+                'clientId is required (or set WORKOS_CLIENT_ID)',
             );
         }
 

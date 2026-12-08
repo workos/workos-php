@@ -18,17 +18,16 @@ use WorkOS\WorkloadIdentity\Client;
 use WorkOS\WorkloadIdentity\Credentials;
 
 $credentials = new Credentials(
-    identityTokenProvider: AwsSts::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT', 'us-east-1'),
+    identityTokenProvider: AwsSts::create('us-east-1'),
     clientId: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
-    tokenUrl: 'https://auth.example.com/oauth2/token',
 );
 
 $workos = Client::create($credentials);
 ```
 
-The first argument to `AwsSts::create()` is the audience the token is requested for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID. The second is the AWS region whose STS endpoint to call; leave it out when the AWS SDK can resolve one from `AWS_REGION` or the shared config file.
+The argument to `AwsSts::create()` is the AWS region whose STS endpoint to call; leave it out when the AWS SDK can resolve one from `AWS_REGION` or the shared config file. The credentials pass the provider the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
 
-`Credentials` reads the client ID from `WORKOS_CLIENT_ID` when it is not passed. That is the only environment variable it reads; the token URL is always passed in code. See [Workload identity](https://github.com/workos/workos-php#workload-identity) in the SDK's README for every setting.
+`Credentials` reads the client ID from `WORKOS_CLIENT_ID` when it is not passed. That is the only environment variable it reads. The token URL defaults to `https://signin.workos.com/oauth2/token`. See [Workload identity](https://github.com/workos/workos-php#workload-identity) in the SDK's README for every setting.
 
 ## Requirements
 
@@ -38,7 +37,7 @@ The first argument to `AwsSts::create()` is the audience the token is requested 
 
 ## How it works
 
-On each call the provider calls STS `GetWebIdentityToken` on the region's own endpoint and asks for a token signed with `RS256`. It keeps no cache and does not retry; the SDK calls it again for every exchange attempt.
+On each call the provider calls STS `GetWebIdentityToken` on the region's own endpoint and asks for a token signed with `RS256`, for the audience that the credentials pass. It keeps no cache and does not retry; the SDK calls it again for every exchange attempt.
 
 ## Development
 

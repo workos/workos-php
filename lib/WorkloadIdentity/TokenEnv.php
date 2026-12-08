@@ -10,6 +10,9 @@ namespace WorkOS\WorkloadIdentity;
  * Reads the identity token from an environment variable. The variable is
  * read again on every call. White space around the token is removed, as it
  * is for a token file.
+ *
+ * The process that sets the variable must request the token for the audience
+ * of the client, `urn:workos:client:<client_id>`.
  */
 final class TokenEnv implements IdentityTokenProvider
 {
@@ -22,7 +25,10 @@ final class TokenEnv implements IdentityTokenProvider
         return new self($name);
     }
 
-    public function getIdentityToken(): string
+    /**
+     * @param string $audience Not used: the variable already holds a token.
+     */
+    public function getIdentityToken(string $audience): string
     {
         $value = getenv($this->name);
         if ($value === false || $value === '') {

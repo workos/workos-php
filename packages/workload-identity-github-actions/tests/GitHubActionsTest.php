@@ -19,6 +19,9 @@ final class GitHubActionsTest extends TestCase
 {
     private const ENV_VARS = ['ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN'];
 
+    /** What the credentials pass for the client `client_123`. */
+    private const AUDIENCE = 'urn:workos:client:client_123';
+
     /** @var array<string, string|false> */
     private array $savedEnv = [];
 
@@ -49,7 +52,7 @@ final class GitHubActionsTest extends TestCase
         putenv('ACTIONS_ID_TOKEN_REQUEST_URL=' . $server->url . '/token?api-version=2.0');
         putenv('ACTIONS_ID_TOKEN_REQUEST_TOKEN=gha-request-token');
 
-        $token = GitHubActions::create('urn:workos:client:client_123')->getIdentityToken();
+        $token = GitHubActions::create()->getIdentityToken(self::AUDIENCE);
 
         $this->assertSame('gha-jwt', $token);
         $requests = $server->requests();
@@ -63,7 +66,7 @@ final class GitHubActionsTest extends TestCase
     public function testWIF_GHA_02_MissingEnvironmentVariablesFailWithThePermissionHint(): void
     {
         $server = $this->server(200, '{"value":"gha-jwt"}');
-        $provider = GitHubActions::create('urn:workos:client:client_123');
+        $provider = GitHubActions::create();
 
         // No request URL.
         putenv('ACTIONS_ID_TOKEN_REQUEST_TOKEN=gha-request-token');
@@ -82,7 +85,7 @@ final class GitHubActionsTest extends TestCase
         $server = $this->server(404, 'Not Found');
         $this->pointAt($server);
 
-        $error = $this->failureOf(GitHubActions::create('urn:workos:client:client_123'));
+        $error = $this->failureOf(GitHubActions::create());
 
         $this->assertStringContainsString('404', $error->getMessage());
     }
@@ -92,7 +95,7 @@ final class GitHubActionsTest extends TestCase
         foreach (['{}', '{"value":""}', 'not json', ''] as $body) {
             $this->pointAt($this->server(200, $body));
 
-            $error = $this->failureOf(GitHubActions::create('urn:workos:client:client_123'));
+            $error = $this->failureOf(GitHubActions::create());
 
             $this->assertStringContainsString('no token', $error->getMessage());
         }
@@ -104,7 +107,7 @@ final class GitHubActionsTest extends TestCase
         $first = $this->server(302, '', ['Location' => $second->url . '/token']);
         $this->pointAt($first);
 
-        $error = $this->failureOf(GitHubActions::create('urn:workos:client:client_123'));
+        $error = $this->failureOf(GitHubActions::create());
 
         $this->assertStringContainsString('302', $error->getMessage());
         $this->assertCount(1, $first->requests());
@@ -118,7 +121,7 @@ final class GitHubActionsTest extends TestCase
         $server->stop();
         $this->servers = [];
 
-        $error = $this->failureOf(GitHubActions::create('urn:workos:client:client_123'));
+        $error = $this->failureOf(GitHubActions::create());
 
         $this->assertStringContainsString('could not be reached', $error->getMessage());
         $this->assertStringNotContainsString('gha-request-token', (string) $error);
@@ -130,27 +133,57 @@ final class GitHubActionsTest extends TestCase
         putenv('ACTIONS_ID_TOKEN_REQUEST_URL=' . $server->url . '/token');
         putenv('ACTIONS_ID_TOKEN_REQUEST_TOKEN=gha-request-token');
 
-        GitHubActions::create('urn:example:api/v1 & more')->getIdentityToken();
+        GitHubActions::create()->getIdentityToken('urn:example:api/v1 & more');
 
         $this->assertSame('/token?audience=urn%3Aexample%3Aapi%2Fv1%20%26%20more', $server->requests()[0]['uri']);
     }
 
     public function testTheEnvironmentIsReadOnEveryCall(): void
     {
-        $provider = GitHubActions::create('urn:workos:client:client_123');
+        $provider = GitHubActions::create();
         $this->failureOf($provider);
 
         $this->pointAt($this->server(200, '{"value":"gha-jwt"}'));
 
-        $this->assertSame('gha-jwt', $provider->getIdentityToken());
+        $this->assertSame('gha-jwt', $provider->getIdentityToken(self::AUDIENCE));
     }
 
-    public function testItIsAnIdentityTokenProviderAndRequiresAnAudience(): void
+    public function testEachCallRequestsTheAudienceItGets(): void
     {
-        $this->assertInstanceOf(IdentityTokenProvider::class, GitHubActions::create('urn:workos:client:client_123'));
+        $server = $this->server(200, '{"value":"gha-jwt"}');
+        putenv('ACTIONS_ID_TOKEN_REQUEST_URL=' . $server->url . '/token');
+        putenv('ACTIONS_ID_TOKEN_REQUEST_TOKEN=gha-request-token');
+        $provider = GitHubActions::create();
 
-        $this->expectException(\InvalidArgumentException::class);
-        GitHubActions::create('');
+        $provider->getIdentityToken('urn:workos:client:client_123');
+        $provider->getIdentityToken('urn:workos:client:client_456');
+
+        $this->assertSame(
+            ['/token?audience=urn%3Aworkos%3Aclient%3Aclient_123', '/token?audience=urn%3Aworkos%3Aclient%3Aclient_456'],
+            array_column($server->requests(), 'uri'),
+        );
+    }
+
+    public function testItIsAnIdentityTokenProviderThatHasNoSetting(): void
+    {
+        $this->assertInstanceOf(IdentityTokenProvider::class, GitHubActions::create());
+        // The audience comes with each call, from the credentials.
+        $this->assertCount(0, (new \ReflectionMethod(GitHubActions::class, 'create'))->getParameters());
+    }
+
+    public function testAnEmptyAudienceIsRefusedBeforeAnyRequest(): void
+    {
+        $server = $this->server(200, '{"value":"gha-jwt"}');
+        $this->pointAt($server);
+
+        try {
+            GitHubActions::create()->getIdentityToken('');
+            $this->fail('Expected InvalidArgumentException');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertSame('An audience is required.', $e->getMessage());
+        }
+
+        $this->assertCount(0, $server->requests());
     }
 
     /**
@@ -170,7 +203,7 @@ final class GitHubActionsTest extends TestCase
     private function failureOf(GitHubActions $provider): \RuntimeException
     {
         try {
-            $provider->getIdentityToken();
+            $provider->getIdentityToken(self::AUDIENCE);
         } catch (\RuntimeException $e) {
             return $e;
         }

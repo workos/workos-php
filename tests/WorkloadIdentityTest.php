@@ -44,6 +44,9 @@ class WorkloadIdentityTest extends TestCase
 {
     private const TOKEN_URL = 'https://auth.workos.test/oauth2/token';
 
+    /** The audience of the fixture client, `client_wif_test`. */
+    private const AUDIENCE = 'urn:workos:client:client_wif_test';
+
     /** What a call that sends the API key as the client secret says on a workload identity client. */
     private const NEEDS_AN_API_KEY = 'This method needs an API key: this request sends it as the client secret. '
         . 'A client that authenticates with workload identity has no API key, so use a client built with one for this call.';
@@ -72,6 +75,9 @@ class WorkloadIdentityTest extends TestCase
     private ?MockHandler $apiMock = null;
 
     private int $providerCalls = 0;
+
+    /** @var list<string> The audience each call of the callback provider got. */
+    private array $providerAudiences = [];
 
     private float $now = 0.0;
 
@@ -744,17 +750,17 @@ class WorkloadIdentityTest extends TestCase
         $this->client($credentials, [self::organization()])->organizations()->getOrganization('org_01');
         $this->assertSame(['Bearer access-1'], $this->apiAuthorizations());
 
-        // (b) No token URL.
+        // (b) No client ID. The token URL has a default, so the client ID is
+        // the one setting that can be missing.
         try {
             new Credentials(
                 identityTokenProvider: $this->provider('assertion-1'),
-                clientId: 'client_wif_test',
                 environmentId: 'environment_wif_test',
             );
             $this->fail('Expected WorkloadIdentityException');
         } catch (WorkloadIdentityException $e) {
             $this->assertSame(WorkloadIdentityException::INVALID_CONFIGURATION, $e->errorCode);
-            $this->assertSame('tokenUrl is required', $e->description);
+            $this->assertSame('clientId is required (or set WORKOS_CLIENT_ID)', $e->description);
         }
 
         // (c) An exchange that fails.
@@ -815,7 +821,7 @@ class WorkloadIdentityTest extends TestCase
         // A variable set from a file or a command often ends with a newline.
         putenv("MY_JWT=  assertion-env\n");
 
-        $this->assertSame('assertion-env', TokenEnv::create('MY_JWT')->getIdentityToken());
+        $this->assertSame('assertion-env', TokenEnv::create('MY_JWT')->getIdentityToken(self::AUDIENCE));
 
         $credentials = $this->credentials(
             $this->tokenEndpoint([self::tokenResponse('access-1')]),
@@ -919,22 +925,90 @@ class WorkloadIdentityTest extends TestCase
         $this->assertSame('client_explicit', self::form($this->tokenRequests[0])['client_id']);
     }
 
-    public function testWIF_22_e_NoTokenUrlIsAConstructionErrorWhateverTheEnvironmentHolds(): void
+    public function testWIF_22_e_NoTokenUrlIsTheDefaultTokenUrlWhateverTheEnvironmentHolds(): void
     {
         putenv('WORKOS_CLIENT_ID=client_env');
+        // Set, and never read: the default is the WorkOS token endpoint, not the variable.
         putenv('WORKOS_WIF_TOKEN_URL=https://ignored.example.test/oauth2/token');
         putenv('WORKOS_WIF_SCOPE=scope_env');
 
+        $this->assertSame('https://signin.workos.com/oauth2/token', Credentials::DEFAULT_TOKEN_URL);
+
         // Left out, null and empty.
         foreach ([[], ['tokenUrl' => null], ['tokenUrl' => '']] as $arguments) {
-            try {
-                new Credentials($this->provider('assertion-1'), ...$this->seams(), ...$arguments);
-                $this->fail('Expected WorkloadIdentityException');
-            } catch (WorkloadIdentityException $e) {
-                $this->assertSame(WorkloadIdentityException::INVALID_CONFIGURATION, $e->errorCode);
-                $this->assertSame('tokenUrl is required', $e->description);
-            }
+            $this->tokenRequests = [];
+            $credentials = $this->exchangingWith(
+                $this->tokenEndpoint([self::tokenResponse('access-1')]),
+                new Credentials($this->provider('assertion-1'), ...$this->seams(), ...$arguments),
+            );
+
+            $this->assertSame('https://signin.workos.com/oauth2/token', $credentials->tokenUrl);
+
+            $credentials->resolve();
+
+            $this->assertCount(1, $this->tokenRequests);
+            $this->assertSame('https://signin.workos.com/oauth2/token', (string) $this->tokenRequests[0]->getUri());
         }
+    }
+
+    public function testATokenUrlThatIsSetWinsOverTheDefault(): void
+    {
+        $credentials = $this->credentials($this->tokenEndpoint([self::tokenResponse('access-1')]));
+
+        $credentials->resolve();
+
+        $this->assertSame(self::TOKEN_URL, $credentials->tokenUrl);
+        $this->assertSame(self::TOKEN_URL, (string) $this->tokenRequests[0]->getUri());
+    }
+
+    public function testTheProviderGetsTheAudienceOfTheClientOnEveryAttempt(): void
+    {
+        $credentials = $this->credentials($this->tokenEndpoint([
+            new Response(503, ['Retry-After' => '0']),
+            self::tokenResponse('access-1'),
+        ]));
+
+        $this->assertSame('urn:workos:client:client_wif_test', $credentials->audience);
+
+        $credentials->resolve();
+
+        $this->assertSame(
+            ['urn:workos:client:client_wif_test', 'urn:workos:client:client_wif_test'],
+            $this->providerAudiences,
+        );
+        // The audience goes to the provider only. The form does not carry it.
+        foreach ($this->tokenRequests as $post) {
+            $this->assertStringNotContainsString('urn%3Aworkos%3Aclient', (string) $post->getBody());
+            $this->assertSame('https://api.workos.com', self::form($post)['resource']);
+        }
+    }
+
+    public function testTheAudienceComesFromTheClientIdThatTheFormCarries(): void
+    {
+        putenv('WORKOS_CLIENT_ID=client_env');
+
+        // The client ID from the environment.
+        $fromEnvironment = $this->exchangingWith(
+            $this->tokenEndpoint([self::tokenResponse('access-1')]),
+            new Credentials($this->provider('assertion-1'), ...$this->seams()),
+        );
+        $fromEnvironment->resolve();
+
+        // An explicit client ID wins, for the audience as for the form.
+        $explicit = $this->exchangingWith(
+            $this->tokenEndpoint([self::tokenResponse('access-1')]),
+            new Credentials($this->provider('assertion-1'), ...$this->seams(), clientId: 'client_explicit'),
+        );
+        $explicit->resolve();
+
+        $this->assertSame('urn:workos:client:client_env', $fromEnvironment->audience);
+        $this->assertSame('urn:workos:client:client_explicit', $explicit->audience);
+        $this->assertSame(
+            ['urn:workos:client:client_env', 'urn:workos:client:client_explicit'],
+            $this->providerAudiences,
+        );
+        $this->assertSame('client_env', self::form($this->tokenRequests[0])['client_id']);
+        $this->assertSame('client_explicit', self::form($this->tokenRequests[1])['client_id']);
     }
 
     public function testANullOrEmptyScopeIsLeftOutOfTheForm(): void
@@ -1413,8 +1487,13 @@ class WorkloadIdentityTest extends TestCase
     public function testAnIdentityTokenProviderObjectIsAccepted(): void
     {
         $provider = new class () implements IdentityTokenProvider {
-            public function getIdentityToken(): string
+            /** @var list<string> */
+            public array $audiences = [];
+
+            public function getIdentityToken(string $audience): string
             {
+                $this->audiences[] = $audience;
+
                 return 'assertion-object';
             }
         };
@@ -1426,6 +1505,8 @@ class WorkloadIdentityTest extends TestCase
         $credentials->resolve();
 
         $this->assertSame('assertion-object', self::form($this->tokenRequests[0])['assertion']);
+        // A provider object gets the audience of the client, as a callable does.
+        $this->assertSame(['urn:workos:client:client_wif_test'], $provider->audiences);
     }
 
     #[DataProvider('unreadableResponses')]
@@ -1509,7 +1590,7 @@ class WorkloadIdentityTest extends TestCase
 
         foreach ([TokenFile::create($empty), TokenFile::create($empty . '.missing'), TokenEnv::create('MY_JWT')] as $provider) {
             try {
-                $provider->getIdentityToken();
+                $provider->getIdentityToken(self::AUDIENCE);
                 $this->fail('Expected RuntimeException');
             } catch (\RuntimeException $e) {
                 $this->assertNotSame('', $e->getMessage());
@@ -1519,7 +1600,7 @@ class WorkloadIdentityTest extends TestCase
         // A variable that holds only white space has no token either.
         putenv("MY_JWT=  \n");
         try {
-            TokenEnv::create('MY_JWT')->getIdentityToken();
+            TokenEnv::create('MY_JWT')->getIdentityToken(self::AUDIENCE);
             $this->fail('Expected RuntimeException');
         } catch (\RuntimeException $e) {
             $this->assertSame('The identity token environment variable is empty: MY_JWT', $e->getMessage());
@@ -1776,8 +1857,9 @@ class WorkloadIdentityTest extends TestCase
      */
     private function provider(string $assertion): callable
     {
-        return function () use ($assertion): string {
+        return function (string $audience) use ($assertion): string {
             $this->providerCalls++;
+            $this->providerAudiences[] = $audience;
 
             return $assertion;
         };

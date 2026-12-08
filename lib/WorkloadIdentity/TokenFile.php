@@ -10,6 +10,9 @@ namespace WorkOS\WorkloadIdentity;
  * Reads the identity token from a file that another process writes, such as
  * a sidecar or an earlier CI step that fetches a new token. The file is read
  * again on every call, so a new token is picked up without a restart.
+ *
+ * The process that writes the file must request the token for the audience
+ * of the client, `urn:workos:client:<client_id>`.
  */
 final class TokenFile implements IdentityTokenProvider
 {
@@ -22,7 +25,10 @@ final class TokenFile implements IdentityTokenProvider
         return new self($path);
     }
 
-    public function getIdentityToken(): string
+    /**
+     * @param string $audience Not used: the file already holds a token.
+     */
+    public function getIdentityToken(string $audience): string
     {
         $contents = is_file($this->path) ? @file_get_contents($this->path) : false;
         if ($contents === false) {

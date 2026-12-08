@@ -50,9 +50,8 @@ use WorkOS\WorkloadIdentity\Credentials;
 use WorkOS\WorkloadIdentity\GitHubActions\GitHubActions;
 
 $credentials = new Credentials(
-    identityTokenProvider: GitHubActions::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT'),
+    identityTokenProvider: GitHubActions::create(),
     clientId: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
-    tokenUrl: 'https://auth.example.com/oauth2/token',
     environmentId: 'environment_01EHZNVPK3SFK441A1RGBFSHRT',
 );
 
@@ -63,19 +62,23 @@ $organizations = $workos->organizations()->listOrganizations();
 | Argument | Meaning | Default |
 | --- | --- | --- |
 | `identityTokenProvider` | Returns the workload's identity token | Required |
-| `clientId` | The M2M application's client ID | `WORKOS_CLIENT_ID` |
-| `tokenUrl` | The token exchange endpoint. It must be an `https` URL with no user name or password | Required |
+| `clientId` | The M2M application's client ID. The audience of the identity token comes from it | `WORKOS_CLIENT_ID` |
+| `tokenUrl` | The token exchange endpoint. A URL that you set must be an `https` URL with no user name or password | `https://signin.workos.com/oauth2/token` |
 | `environmentId` | Optional. The environment the application is bound to, sent as a safety check | None. Set it in code, or it is not sent |
 | `resource` | The API the access token is for | `https://api.workos.com` |
 | `scope` | Optional. The scopes to request | None. Set it in code, or none is requested |
 
-`clientId` and `tokenUrl` are required: constructing the credentials throws when one is missing. It also throws when `tokenUrl` is not an absolute `https` URL, or when it carries a user name or a password. `WORKOS_CLIENT_ID` is the only environment variable the credentials read: it fills in `clientId` when that argument is left out. Every other setting is passed in code.
+`clientId` is required: constructing the credentials throws when it is missing. `WORKOS_CLIENT_ID` is the only environment variable the credentials read: it fills in `clientId` when that argument is left out. Every other setting is passed in code.
+
+`tokenUrl` defaults to `https://signin.workos.com/oauth2/token`, which serves every environment. A `tokenUrl` that you set must be an absolute `https` URL. Constructing the credentials throws when it is not, or when it carries a user name or a password.
+
+The identity token must carry the audience of the client, `urn:workos:client:<client_id>`. WorkOS sets that audience from the client ID, so it is not a setting. The credentials build it from `clientId`, pass it to the provider on every call, and expose it as `$credentials->audience`.
 
 `environmentId` is optional, and it is set only in code: the SDK reads no environment variable for it. WorkOS binds a workload identity client to exactly one environment and takes the environment from that binding, so the ID selects nothing. When it is set, the SDK sends it as the `x-url-environment-id` header on every API request, as a safety check: a value that names a different environment gets `403 environment_mismatch`. When it is not set, or is empty, the header is not sent.
 
 ### Providers
 
-Each platform's provider is a separate package, developed in this repository under [`packages/`](packages). The argument is the audience the token is requested for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
+Each platform's provider is a separate package, developed in this repository under [`packages/`](packages). A provider takes no audience: the credentials pass it the audience of the client, and it requests a token for that audience.
 
 ```
 composer require workos/workos-php-workload-identity-github-actions
@@ -87,14 +90,14 @@ composer require workos/workos-php-workload-identity-aws
 // GitHub Actions. The workflow or job needs `permissions: id-token: write`.
 use WorkOS\WorkloadIdentity\GitHubActions\GitHubActions;
 
-$provider = GitHubActions::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT');
+$provider = GitHubActions::create();
 ```
 
 ```php
 // GCP, wherever the metadata server is reachable: Compute Engine, GKE, Cloud Run.
 use WorkOS\WorkloadIdentity\Gcp\GcpMetadata;
 
-$provider = GcpMetadata::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT');
+$provider = GcpMetadata::create();
 ```
 
 ```php
@@ -102,10 +105,10 @@ $provider = GcpMetadata::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBF
 // optional when the AWS SDK can resolve one.
 use WorkOS\WorkloadIdentity\Aws\AwsSts;
 
-$provider = AwsSts::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT', 'us-east-1');
+$provider = AwsSts::create('us-east-1');
 ```
 
-For any other source, use a file, an environment variable or your own callable. All three are read again on every exchange, so a rotated token is picked up:
+For any other source, use a file, an environment variable or your own callable. All three are read again on every exchange, so a rotated token is picked up. The token must carry the audience of the client, so whatever writes the file or sets the variable must request the token for that audience:
 
 ```php
 use WorkOS\WorkloadIdentity\TokenEnv;
@@ -118,8 +121,9 @@ $provider = TokenFile::create('/run/workos/identity-token');
 // An environment variable.
 $provider = TokenEnv::create('WORKLOAD_IDENTITY_TOKEN');
 
-// Any callable that returns the token.
-$provider = fn (): string => $vault->read('workos/identity-token');
+// Any callable that returns the token. Its argument is the audience that
+// the token must carry. A callable that does not need it can leave it out.
+$provider = fn (string $audience): string => $tokens->issue($audience);
 ```
 
 WorkOS accepts an identity token for one exchange. A long-running process exchanges again about every four minutes, and under PHP-FPM every web request that calls WorkOS makes its own exchange. If the file or the variable still holds the same token at the next exchange, that exchange fails with `invalid_grant`. So use `TokenFile` and `TokenEnv` for a source that something rewrites before each exchange, or for a job shorter than four minutes. The platform providers (GitHub Actions, GCP and AWS) fetch a new token every time.

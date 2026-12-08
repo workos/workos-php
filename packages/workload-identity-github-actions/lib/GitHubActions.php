@@ -12,10 +12,14 @@ use WorkOS\WorkloadIdentity\IdentityTokenProvider;
  * Gets the workflow's OIDC token from GitHub Actions.
  *
  *     $credentials = new \WorkOS\WorkloadIdentity\Credentials(
- *         identityTokenProvider: GitHubActions::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT'),
+ *         identityTokenProvider: GitHubActions::create(),
+ *         clientId: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
  *     );
  *
  * The workflow or job needs `permissions: id-token: write`.
+ *
+ * The provider has no setting. The credentials pass it the audience of the
+ * client, which WorkOS sets from the client ID.
  *
  * Holds no cache and does no retries: the SDK calls it again for every
  * exchange attempt.
@@ -24,24 +28,26 @@ final class GitHubActions implements IdentityTokenProvider
 {
     private const TIMEOUT_SECONDS = 10;
 
-    private function __construct(private readonly string $audience)
+    private function __construct()
     {
     }
 
+    public static function create(): self
+    {
+        return new self();
+    }
+
     /**
-     * @param string $audience The audience to request the token for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
+     * @param string $audience The audience to request the token for. The credentials pass the audience of the client, `urn:workos:client:<client_id>`.
+     *
+     * @throws \InvalidArgumentException when the audience is empty.
      */
-    public static function create(string $audience): self
+    public function getIdentityToken(string $audience): string
     {
         if ($audience === '') {
             throw new \InvalidArgumentException('An audience is required.');
         }
 
-        return new self($audience);
-    }
-
-    public function getIdentityToken(): string
-    {
         // Read on every call.
         $url = getenv('ACTIONS_ID_TOKEN_REQUEST_URL');
         $requestToken = getenv('ACTIONS_ID_TOKEN_REQUEST_TOKEN');
@@ -52,7 +58,7 @@ final class GitHubActions implements IdentityTokenProvider
         }
 
         // The URL already has a query string; add to it.
-        $url .= (str_contains($url, '?') ? '&' : '?') . 'audience=' . rawurlencode($this->audience);
+        $url .= (str_contains($url, '?') ? '&' : '?') . 'audience=' . rawurlencode($audience);
 
         [$status, $body] = self::get($url, [
             'Authorization: Bearer ' . $requestToken,
