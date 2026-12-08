@@ -34,7 +34,7 @@ readonly class CustomProviderDefinition implements \JsonSerializable
         public ?array $additionalAuthorizationParameters = null,
         /** The Content-Type used when exchanging the token request. */
         public ?string $tokenBodyContentType = null,
-        /** How client credentials are sent when exchanging authorization codes and refreshing tokens. */
+        /** How client credentials are sent when exchanging authorization codes and refreshing tokens. Use `none` for public OAuth clients with PKCE and no client secret. */
         public ?CustomProviderDefinitionAuthenticateVia $authenticateVia = null,
     ) {
     }

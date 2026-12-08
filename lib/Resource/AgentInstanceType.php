@@ -10,4 +10,5 @@ enum AgentInstanceType: string
 {
     case Delegated = 'delegated';
     case Autonomous = 'autonomous';
+    case Anonymous = 'anonymous';
 }

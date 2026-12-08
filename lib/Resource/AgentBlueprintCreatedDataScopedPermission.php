@@ -14,7 +14,7 @@ readonly class AgentBlueprintCreatedDataScopedPermission implements \JsonSeriali
         /** Slug of the permission. */
         public string $slug,
         /**
-         * Instance types whose sessions receive the permission: `delegated`, `autonomous`, or both.
+         * Instance types whose sessions receive the permission: any of `delegated`, `autonomous`, and `anonymous`.
          * @var array<\WorkOS\Resource\AgentInstanceType>
          */
         public array $instanceTypes,

@@ -15,13 +15,24 @@ readonly class ClaimViewResponse implements \JsonSerializable
         public string $id,
         /** Current status of the agent registration. */
         public AgentRegistrationStatus $status,
-        /** The user code the agent needs to complete the claim. */
-        public string $userCode,
+        /** The user code the agent needs to complete the claim. Null while the user must first consent at claim/approve. */
+        public ?string $userCode,
         /**
          * Organizations the user belongs to, offered as placement choices.
          * @var array<\WorkOS\Resource\ClaimViewResponseOrganization>
          */
         public array $organizations,
+        /** The agent client asking for access. Present when consent is required. */
+        public ?ClaimViewResponseAgentClient $agentClient = null,
+        /** The resource the agent asks to access. Present when consent is required. */
+        public ?ClaimViewResponseResource $resource = null,
+        /** The selected (or only) organization. Null while the user must choose one. Present when consent is required. */
+        public ?ClaimViewResponseOrganization $organization = null,
+        /**
+         * Agent profiles the user may grant in the organization. Empty when none is eligible. Present when consent is required.
+         * @var array<\WorkOS\Resource\ClaimViewResponseAgentProfile>|null
+         */
+        public ?array $agentProfiles = null,
     ) {
     }
 
@@ -30,8 +41,12 @@ readonly class ClaimViewResponse implements \JsonSerializable
         return new self(
             id: $data['id'],
             status: AgentRegistrationStatus::from($data['status']),
-            userCode: $data['user_code'],
+            userCode: $data['user_code'] ?? null,
             organizations: array_map(fn ($item) => ClaimViewResponseOrganization::fromArray($item), $data['organizations']),
+            agentClient: isset($data['agent_client']) ? ClaimViewResponseAgentClient::fromArray($data['agent_client']) : null,
+            resource: isset($data['resource']) ? ClaimViewResponseResource::fromArray($data['resource']) : null,
+            organization: isset($data['organization']) ? ClaimViewResponseOrganization::fromArray($data['organization']) : null,
+            agentProfiles: isset($data['agent_profiles']) ? array_map(fn ($item) => ClaimViewResponseAgentProfile::fromArray($item), $data['agent_profiles']) : null,
         );
     }
 
@@ -42,6 +57,11 @@ readonly class ClaimViewResponse implements \JsonSerializable
             'status' => $this->status->value,
             'user_code' => $this->userCode,
             'organizations' => array_map(fn ($item) => $item->jsonSerialize(), $this->organizations),
-        ];
+            'resource' => $this->resource?->jsonSerialize(),
+            'organization' => $this->organization?->jsonSerialize(),
+        ] + array_filter([
+            'agent_client' => $this->agentClient?->jsonSerialize(),
+            'agent_profiles' => $this->agentProfiles !== null ? array_map(fn ($item) => $item->jsonSerialize(), $this->agentProfiles) : null,
+        ], fn ($v) => $v !== null);
     }
 }

@@ -21,7 +21,7 @@ readonly class AgentInstance implements \JsonSerializable
         public string $organizationId,
         /** The organization membership of the delegating user; `null` for autonomous instances. */
         public ?string $organizationMembershipId,
-        /** Whether the instance acts on behalf of a specific user (`delegated`) or as itself (`autonomous`). */
+        /** Whether the instance acts on behalf of a specific user (`delegated`), as itself (`autonomous`), or for no user through an unclaimed agent registration (`anonymous`). */
         public AgentInstanceType $type,
         /** Timestamp when the agent instance was created. */
         public \DateTimeImmutable $createdAt,

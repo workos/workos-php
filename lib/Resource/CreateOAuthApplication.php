@@ -35,7 +35,7 @@ readonly class CreateOAuthApplication implements \JsonSerializable
          */
         public ?array $corsOrigins = null,
         /** Whether the application uses PKCE (Proof Key for Code Exchange). */
-        public ?bool $usesPkce = null,
+        public ?bool $usesPKCE = null,
         /** The organization ID this application belongs to. Required when is_first_party is false. */
         public ?string $organizationId = null,
     ) {
@@ -51,7 +51,7 @@ readonly class CreateOAuthApplication implements \JsonSerializable
             scopes: $data['scopes'] ?? null,
             redirectUris: isset($data['redirect_uris']) ? array_map(fn ($item) => RedirectUriInput::fromArray($item), $data['redirect_uris']) : null,
             corsOrigins: $data['cors_origins'] ?? null,
-            usesPkce: $data['uses_pkce'] ?? null,
+            usesPKCE: $data['uses_pkce'] ?? null,
             organizationId: $data['organization_id'] ?? null,
         );
     }
@@ -66,7 +66,7 @@ readonly class CreateOAuthApplication implements \JsonSerializable
             'scopes' => $this->scopes,
             'redirect_uris' => $this->redirectUris !== null ? array_map(fn ($item) => $item->jsonSerialize(), $this->redirectUris) : null,
             'cors_origins' => $this->corsOrigins,
-            'uses_pkce' => $this->usesPkce,
+            'uses_pkce' => $this->usesPKCE,
             'organization_id' => $this->organizationId,
         ];
     }

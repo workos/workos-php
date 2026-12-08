@@ -15,7 +15,7 @@ readonly class DataIntegrationCredentialsInput implements \JsonSerializable
         public DataIntegrationCredentialType $type,
         /** OAuth client ID for the provider app. Required when `type` is `custom`; omit for `organization`. */
         public ?string $clientId = null,
-        /** OAuth client secret for the provider app. Required when `type` is `custom`; omit for `organization`. */
+        /** OAuth client secret for the provider app. Omit for eligible public OAuth clients or `organization` credentials. */
         public ?string $clientSecret = null,
     ) {
     }

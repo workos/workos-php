@@ -9,5 +9,5 @@ namespace WorkOS\Resource;
 enum RadarDetectionBruteForceAttackDetailsMatchedOn: string
 {
     case DeviceFingerprintAndEmail = 'device_fingerprint_and_email';
-    case IpAndEmail = 'ip_and_email';
+    case IPAndEmail = 'ip_and_email';
 }

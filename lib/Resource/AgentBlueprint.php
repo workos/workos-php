@@ -19,6 +19,13 @@ readonly class AgentBlueprint implements \JsonSerializable
         public string $name,
         /** Human-readable description of the agent blueprint. */
         public ?string $description,
+        /** How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. */
+        public ProtectedResourcePermissionKind $permissionsEnforcement,
+        /**
+         * Authorization methods that may mint grants or sessions for this blueprint, within what the environment allows: `api_key`, `mcp`, `ema`, and/or `agent_registration`.
+         * @var array<\WorkOS\Resource\AgentBlueprintAllowedAuthMethods>
+         */
+        public array $allowedAuthMethods,
         /**
          * Deprecated: use `scoped_permissions`. Slugs of every permission in the ceiling, across all instance types.
          * @var array<string>
@@ -50,6 +57,8 @@ readonly class AgentBlueprint implements \JsonSerializable
             id: $data['id'],
             name: $data['name'],
             description: $data['description'] ?? null,
+            permissionsEnforcement: ProtectedResourcePermissionKind::from($data['permissions_enforcement']),
+            allowedAuthMethods: array_map(fn ($item) => AgentBlueprintAllowedAuthMethods::from($item), $data['allowed_auth_methods']),
             permissions: $data['permissions'],
             scopedPermissions: array_map(fn ($item) => AgentBlueprintScopedPermission::fromArray($item), $data['scoped_permissions']),
             invocableBy: AgentBlueprintInvocableBy::fromArray($data['invocable_by']),
@@ -67,6 +76,8 @@ readonly class AgentBlueprint implements \JsonSerializable
             'id' => $this->id,
             'name' => $this->name,
             'description' => $this->description,
+            'permissions_enforcement' => $this->permissionsEnforcement->value,
+            'allowed_auth_methods' => array_map(fn ($item) => $item->value, $this->allowedAuthMethods),
             'permissions' => $this->permissions,
             'scoped_permissions' => array_map(fn ($item) => $item->jsonSerialize(), $this->scopedPermissions),
             'invocable_by' => $this->invocableBy->jsonSerialize(),

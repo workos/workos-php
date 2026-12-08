@@ -8,12 +8,12 @@ namespace WorkOS\Resource;
 
 enum RadarDetectionBotDetectionSignalSignal: string
 {
-    case RiskyIp = 'risky_ip';
-    case AnomalousIp = 'anomalous_ip';
+    case RiskyIP = 'risky_ip';
+    case AnomalousIP = 'anomalous_ip';
     case ExcessiveDomainSignUps = 'excessive_domain_sign_ups';
     case SuspiciousBrowserSignals = 'suspicious_browser_signals';
     case MissingDeviceFingerprint = 'missing_device_fingerprint';
     case SuspiciousEmailPattern = 'suspicious_email_pattern';
     case AutomatedClient = 'automated_client';
-    case WorkosRiskModel = 'workos_risk_model';
+    case WorkOSRiskModel = 'workos_risk_model';
 }

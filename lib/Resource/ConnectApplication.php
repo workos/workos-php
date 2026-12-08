@@ -43,7 +43,7 @@ readonly class ConnectApplication implements \JsonSerializable
          */
         public ?array $corsOrigins = null,
         /** Whether the application uses PKCE for authorization. */
-        public ?bool $usesPkce = null,
+        public ?bool $usesPKCE = null,
         /** Whether the application is a first-party application. */
         public ?bool $isFirstParty = null,
         /** Whether the application was dynamically registered. */
@@ -67,7 +67,7 @@ readonly class ConnectApplication implements \JsonSerializable
             applicationType: $data['application_type'] ?? null,
             redirectUris: isset($data['redirect_uris']) ? array_map(fn ($item) => ConnectApplicationRedirectUri::fromArray($item), $data['redirect_uris']) : null,
             corsOrigins: $data['cors_origins'] ?? null,
-            usesPkce: $data['uses_pkce'] ?? null,
+            usesPKCE: $data['uses_pkce'] ?? null,
             isFirstParty: $data['is_first_party'] ?? null,
             wasDynamicallyRegistered: $data['was_dynamically_registered'] ?? null,
             organizationId: $data['organization_id'] ?? null,
@@ -89,7 +89,7 @@ readonly class ConnectApplication implements \JsonSerializable
             'application_type' => $this->applicationType,
             'redirect_uris' => $this->redirectUris !== null ? array_map(fn ($item) => $item->jsonSerialize(), $this->redirectUris) : null,
             'cors_origins' => $this->corsOrigins,
-            'uses_pkce' => $this->usesPkce,
+            'uses_pkce' => $this->usesPKCE,
             'is_first_party' => $this->isFirstParty,
             'was_dynamically_registered' => $this->wasDynamicallyRegistered,
             'organization_id' => $this->organizationId,

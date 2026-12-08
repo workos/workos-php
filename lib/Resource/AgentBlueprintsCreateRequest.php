@@ -16,6 +16,13 @@ readonly class AgentBlueprintsCreateRequest implements \JsonSerializable
         public string $name,
         /** Human-readable description of the agent blueprint. */
         public ?string $description = null,
+        /** How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. Defaults to `rbac`. `static` is only available to teams in the protected resources beta. */
+        public ?ProtectedResourcePermissionKind $permissionsEnforcement = null,
+        /**
+         * Authorization methods that may mint grants or sessions for this blueprint, within what the environment allows: `api_key`, `mcp`, `ema`, and `agent_registration`. Defaults to `api_key`, `mcp` and `ema`. An empty list allows none.
+         * @var array<\WorkOS\Resource\AgentBlueprintAllowedAuthMethods>|null
+         */
+        public ?array $allowedAuthMethods = null,
         /**
          * Permissions forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment and may appear once.
          * @var array<\WorkOS\Resource\AgentBlueprintsCreateRequestPermission|string>|null
@@ -35,6 +42,8 @@ readonly class AgentBlueprintsCreateRequest implements \JsonSerializable
         return new self(
             name: $data['name'],
             description: $data['description'] ?? null,
+            permissionsEnforcement: isset($data['permissions_enforcement']) ? ProtectedResourcePermissionKind::from($data['permissions_enforcement']) : null,
+            allowedAuthMethods: isset($data['allowed_auth_methods']) ? array_map(fn ($item) => AgentBlueprintAllowedAuthMethods::from($item), $data['allowed_auth_methods']) : null,
             permissions: $data['permissions'] ?? null,
             invocableBy: isset($data['invocable_by']) ? AgentBlueprintsCreateRequestInvocableBy::fromArray($data['invocable_by']) : null,
             invocableAs: isset($data['invocable_as']) ? AgentBlueprintsCreateRequestInvocableAs::fromArray($data['invocable_as']) : null,
@@ -48,6 +57,8 @@ readonly class AgentBlueprintsCreateRequest implements \JsonSerializable
             'name' => $this->name,
         ] + array_filter([
             'description' => $this->description,
+            'permissions_enforcement' => $this->permissionsEnforcement?->value,
+            'allowed_auth_methods' => $this->allowedAuthMethods !== null ? array_map(fn ($item) => $item->value, $this->allowedAuthMethods) : null,
             'permissions' => $this->permissions,
             'invocable_by' => $this->invocableBy?->jsonSerialize(),
             'invocable_as' => $this->invocableAs?->jsonSerialize(),

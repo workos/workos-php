@@ -20,7 +20,7 @@ readonly class RadarDetectionBotDetectionDetails implements \JsonSerializable
         public ?RadarDetectionBotDetectionSignalSignal $decidedBy = null,
         /**
          * Why the IP address is risky.
-         * @var array<\WorkOS\Resource\RadarDetectionBotDetectionDetailsIpRisk>|null
+         * @var array<\WorkOS\Resource\RadarDetectionBotDetectionDetailsIPRisk>|null
          */
         public ?array $ipRisk = null,
         /**
@@ -34,7 +34,7 @@ readonly class RadarDetectionBotDetectionDetails implements \JsonSerializable
          */
         public ?array $browserSignals = null,
         /** Recent sign-ups from this IP address. */
-        public ?RadarDetectionIpSignUps $ipSignUps = null,
+        public ?RadarDetectionIPSignUps $ipSignUps = null,
         /** Recent sign-ups from this email domain. */
         public ?RadarDetectionDomainSignUps $domainSignUps = null,
     ) {
@@ -45,10 +45,10 @@ readonly class RadarDetectionBotDetectionDetails implements \JsonSerializable
         return new self(
             signals: array_map(fn ($item) => RadarDetectionBotDetectionSignal::fromArray($item), $data['signals']),
             decidedBy: isset($data['decided_by']) ? RadarDetectionBotDetectionSignalSignal::from($data['decided_by']) : null,
-            ipRisk: isset($data['ip_risk']) ? array_map(fn ($item) => RadarDetectionBotDetectionDetailsIpRisk::from($item), $data['ip_risk']) : null,
+            ipRisk: isset($data['ip_risk']) ? array_map(fn ($item) => RadarDetectionBotDetectionDetailsIPRisk::from($item), $data['ip_risk']) : null,
             emailPattern: isset($data['email_pattern']) ? array_map(fn ($item) => RadarDetectionBotDetectionDetailsEmailPattern::from($item), $data['email_pattern']) : null,
             browserSignals: isset($data['browser_signals']) ? array_map(fn ($item) => RadarDetectionBotDetectionDetailsBrowserSignals::from($item), $data['browser_signals']) : null,
-            ipSignUps: isset($data['ip_sign_ups']) ? RadarDetectionIpSignUps::fromArray($data['ip_sign_ups']) : null,
+            ipSignUps: isset($data['ip_sign_ups']) ? RadarDetectionIPSignUps::fromArray($data['ip_sign_ups']) : null,
             domainSignUps: isset($data['domain_sign_ups']) ? RadarDetectionDomainSignUps::fromArray($data['domain_sign_ups']) : null,
         );
     }

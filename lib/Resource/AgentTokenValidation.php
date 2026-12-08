@@ -30,6 +30,8 @@ readonly class AgentTokenValidation implements \JsonSerializable
         public ?string $actingUserId,
         /** When the backing agent instance session expires. */
         public string $sessionExpiresAt,
+        /** The application grant backing the token, or `null` when the token is backed by an agent instance session. */
+        public ?string $applicationGrantId = null,
     ) {
     }
 
@@ -44,6 +46,7 @@ readonly class AgentTokenValidation implements \JsonSerializable
             intent: $data['intent'] ?? null,
             actingUserId: $data['acting_user_id'] ?? null,
             sessionExpiresAt: $data['session_expires_at'],
+            applicationGrantId: $data['application_grant_id'] ?? null,
         );
     }
 
@@ -58,6 +61,7 @@ readonly class AgentTokenValidation implements \JsonSerializable
             'intent' => $this->intent,
             'acting_user_id' => $this->actingUserId,
             'session_expires_at' => $this->sessionExpiresAt,
+            'application_grant_id' => $this->applicationGrantId,
         ];
     }
 }

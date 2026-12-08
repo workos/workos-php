@@ -13,7 +13,7 @@ readonly class AgentBlueprintsUpdateRequestInvocableAs implements \JsonSerializa
 
     public function __construct(
         /**
-         * Instance types that may be minted from this blueprint: `delegated` and/or `autonomous`. At least one is required; existing sessions of a removed type are refused at their next refresh.
+         * Instance types that may be minted from this blueprint: any of `delegated`, `autonomous`, and `anonymous`. At least one is required; existing sessions of a removed type are refused at their next refresh.
          * @var array<\WorkOS\Resource\AgentInstanceType>|null
          */
         public ?array $instanceTypes = null,
