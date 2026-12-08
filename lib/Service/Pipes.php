@@ -10,6 +10,8 @@ use WorkOS\Resource\ConnectedAccount;
 use WorkOS\Resource\DataIntegration;
 use WorkOS\Resource\DataIntegrationAccessTokenResponse;
 use WorkOS\Resource\DataIntegrationAuthorizeUrlResponse;
+use WorkOS\Resource\DataIntegrationConfigurationListResponse;
+use WorkOS\Resource\DataIntegrationConfigurationResponse;
 use WorkOS\Resource\DataIntegrationCredentialsResponse;
 use WorkOS\Resource\DataIntegrationFinishConnectionResponse;
 use WorkOS\Resource\DataIntegrationsListResponse;
@@ -19,6 +21,508 @@ class Pipes
     public function __construct(
         private readonly \WorkOS\HttpClient $client,
     ) {
+    }
+
+    /**
+     * List providers for an organization
+     *
+     * Returns a list of all providers available to the specified organization, along with any configured custom OAuth scopes, enabled state, and organization-managed credentials where applicable.
+     * @param string $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier to list provider configurations for.
+     * @param \WorkOS\Resource\PipesOwnership $ownership Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership. Defaults to "user".
+     * @return \WorkOS\Resource\DataIntegrationConfigurationListResponse
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function listOrganizationDataIntegrationConfigurations(
+        string $organizationId,
+        \WorkOS\Resource\PipesOwnership $ownership = \WorkOS\Resource\PipesOwnership::User,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\DataIntegrationConfigurationListResponse {
+        $query = [
+            'ownership' => $ownership->value,
+        ];
+        $response = $this->client->request(
+            method: 'GET',
+            path: 'organizations/' . rawurlencode($organizationId) . '/data_integration_configurations',
+            query: $query,
+            options: $options,
+        );
+        return DataIntegrationConfigurationListResponse::fromArray($response);
+    }
+
+    /**
+     * Configure a provider for an organization
+     *
+     * Creates or updates an organization's provider configuration. Use this endpoint to enable or disable a provider, set custom OAuth scopes, or supply organization-managed OAuth credentials.
+     * @param string $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier to configure the provider for.
+     * @param string $slug The slug identifier of the provider to configure (e.g., `github`, `slack`, `notion`).
+     * @param bool|null $enabled Whether the provider is enabled for the organization.
+     * @param array<string>|null $scopes The OAuth scopes to request for the organization. Pass `null` to inherit the provider scopes.
+     * @param string|null $clientId The OAuth client ID of the organization's own application. Providing it replaces the stored credentials. Omit both fields to preserve them. Only accepted for providers whose credentials are supplied by the organization.
+     * @param string|null $clientSecret The OAuth client secret of the organization's own application. Requires `client_id`. Omit it for eligible public OAuth clients.
+     * @param array<string, string>|null $config Provider-specific config values to set for the organization, keyed by config field. Only fields the provider declares are accepted, and each value must match that field's pattern. Accepted only for providers whose credentials are organization-managed; for shared or custom credential providers, config belongs on the integration itself (via the data-integrations API) and supplying it here is rejected.
+     * @param \WorkOS\Resource\PipesOwnership $ownership Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership. Defaults to "user".
+     * @return \WorkOS\Resource\DataIntegrationConfigurationResponse
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function updateOrganizationDataIntegrationConfiguration(
+        string $organizationId,
+        string $slug,
+        ?bool $enabled = null,
+        ?array $scopes = null,
+        ?string $clientId = null,
+        ?string $clientSecret = null,
+        ?array $config = null,
+        \WorkOS\Resource\PipesOwnership $ownership = \WorkOS\Resource\PipesOwnership::User,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\DataIntegrationConfigurationResponse {
+        $body = array_filter([
+            'enabled' => $enabled,
+            'scopes' => $scopes,
+            'client_id' => $clientId,
+            'client_secret' => $clientSecret,
+            'config' => $config,
+        ], fn ($v) => $v !== null);
+        $query = [
+            'ownership' => $ownership->value,
+        ];
+        $response = $this->client->request(
+            method: 'PUT',
+            path: 'organizations/' . rawurlencode($organizationId) . '/data_integration_configurations/' . rawurlencode($slug),
+            body: $body,
+            query: $query,
+            options: $options,
+        );
+        return DataIntegrationConfigurationResponse::fromArray($response);
+    }
+
+    /**
+     * Get an organization connected account
+     *
+     * Retrieves an organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) for a specific provider.
+     * @param string $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
+     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+     * @param bool|null $supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+     * @param string|null $connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select a specific connection when the organization has several for this provider.
+     * @return \WorkOS\Resource\ConnectedAccount
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function getOrganizationConnectedAccount(
+        string $organizationId,
+        string $slug,
+        ?bool $supportsMultipleConnections = null,
+        ?string $connectedAccountId = null,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\ConnectedAccount {
+        $query = array_filter([
+            'supports_multiple_connections' => $supportsMultipleConnections,
+            'connected_account_id' => $connectedAccountId,
+        ], fn ($v) => $v !== null);
+        $response = $this->client->request(
+            method: 'GET',
+            path: 'organizations/' . rawurlencode($organizationId) . '/connected_accounts/' . rawurlencode($slug),
+            query: $query,
+            options: $options,
+        );
+        return ConnectedAccount::fromArray($response);
+    }
+
+    /**
+     * Import an organization connected account
+     *
+     * Imports an organization-owned [connected account](https://workos.com/docs/reference/pipes/connected-account) by providing OAuth tokens directly. Omit `connection_intent` to create only the compatibility connection, or set it to `add` to explicitly create another connection. This creation-only endpoint does not accept `connected_account_id` or reauthorization intent.
+     * @param string $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
+     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+     * @param string|null $accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
+     * @param string|null $accountIdentifier A developer-attested account identifier; null clears it.
+     * @param array<string, string>|null $config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
+     * @param string|null $accessToken The OAuth access token for the connected account.
+     * @param string|null $refreshToken The OAuth refresh token for the connected account.
+     * @param \DateTimeImmutable|null $expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
+     * @param array<string>|null $scopes The OAuth scopes granted for this connection.
+     * @param \WorkOS\Resource\PipeConnectedAccountState|null $state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
+     * @param string $userId The [User](https://workos.com/docs/reference/authkit/user) identifier of the organization member on whose behalf the connected account is being imported or updated. The user must be an active member of the organization.
+     * @param array<string, mixed>|null $metadata Provider token-response metadata to preserve during import, such as Salesforce instance_url. Only allowlisted, non-sensitive scalar fields from this provider are accepted, including nested fields. Provider refresh responses can update these values. Not accepted on update.
+     * @param string|null $connectionIntent Set to `add` to create another connected account. Omit this field for permanent compatibility behavior.
+     * @return \WorkOS\Resource\ConnectedAccount
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function createOrganizationConnectedAccount(
+        string $organizationId,
+        string $slug,
+        string $userId,
+        ?string $accountDisplayName = null,
+        ?string $accountIdentifier = null,
+        ?string $accessToken = null,
+        ?string $refreshToken = null,
+        ?\DateTimeImmutable $expiresAt = null,
+        ?array $scopes = null,
+        ?\WorkOS\Resource\PipeConnectedAccountState $state = null,
+        ?string $connectionIntent = null,
+        ?\WorkOS\RequestOptions $options = null,
+        ?array $config = null,
+        ?array $metadata = null,
+    ): \WorkOS\Resource\ConnectedAccount {
+        $body = array_filter([
+            'account_display_name' => $accountDisplayName,
+            'account_identifier' => $accountIdentifier,
+            'config' => $config,
+            'access_token' => $accessToken,
+            'refresh_token' => $refreshToken,
+            'expires_at' => \WorkOS\Internal\DateTimeFormat::iso8601($expiresAt),
+            'scopes' => $scopes,
+            'state' => $state?->value,
+            'user_id' => $userId,
+            'metadata' => $metadata,
+            'connection_intent' => $connectionIntent,
+        ], fn ($v) => $v !== null);
+        $response = $this->client->request(
+            method: 'POST',
+            path: 'organizations/' . rawurlencode($organizationId) . '/connected_accounts/' . rawurlencode($slug),
+            body: $body,
+            options: $options,
+        );
+        return ConnectedAccount::fromArray($response);
+    }
+
+    /**
+     * Update an organization connected account
+     *
+     * Updates an organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) tokens, scopes, state, or provider configuration for a specific provider.
+     * @param string $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
+     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+     * @param string|null $accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
+     * @param string|null $accountIdentifier A developer-attested account identifier; null clears it.
+     * @param array<string, string>|null $config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
+     * @param string|null $accessToken The OAuth access token for the connected account.
+     * @param string|null $refreshToken The OAuth refresh token for the connected account.
+     * @param \DateTimeImmutable|null $expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
+     * @param array<string>|null $scopes The OAuth scopes granted for this connection.
+     * @param \WorkOS\Resource\PipeConnectedAccountState|null $state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
+     * @param string $userId The [User](https://workos.com/docs/reference/authkit/user) identifier of the organization member on whose behalf the connected account is being imported or updated. The user must be an active member of the organization.
+     * @param bool|null $supportsMultipleConnections Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection.
+     * @param string|null $connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update.
+     * @param string|null $connectionIntent Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior.
+     * @return \WorkOS\Resource\ConnectedAccount
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function updateOrganizationConnectedAccount(
+        string $organizationId,
+        string $slug,
+        string $userId,
+        ?string $accountDisplayName = null,
+        ?string $accountIdentifier = null,
+        ?string $accessToken = null,
+        ?string $refreshToken = null,
+        ?\DateTimeImmutable $expiresAt = null,
+        ?array $scopes = null,
+        ?\WorkOS\Resource\PipeConnectedAccountState $state = null,
+        ?bool $supportsMultipleConnections = null,
+        ?string $connectedAccountId = null,
+        ?string $connectionIntent = null,
+        ?\WorkOS\RequestOptions $options = null,
+        ?array $config = null,
+    ): \WorkOS\Resource\ConnectedAccount {
+        $body = array_filter([
+            'account_display_name' => $accountDisplayName,
+            'account_identifier' => $accountIdentifier,
+            'config' => $config,
+            'access_token' => $accessToken,
+            'refresh_token' => $refreshToken,
+            'expires_at' => \WorkOS\Internal\DateTimeFormat::iso8601($expiresAt),
+            'scopes' => $scopes,
+            'state' => $state?->value,
+            'user_id' => $userId,
+        ], fn ($v) => $v !== null);
+        $query = array_filter([
+            'supports_multiple_connections' => $supportsMultipleConnections,
+            'connected_account_id' => $connectedAccountId,
+            'connection_intent' => $connectionIntent,
+        ], fn ($v) => $v !== null);
+        $response = $this->client->request(
+            method: 'PUT',
+            path: 'organizations/' . rawurlencode($organizationId) . '/connected_accounts/' . rawurlencode($slug),
+            body: $body,
+            query: $query,
+            options: $options,
+        );
+        return ConnectedAccount::fromArray($response);
+    }
+
+    /**
+     * Delete an organization connected account
+     *
+     * Disconnects the organization's account for the provider, including removing any stored access and refresh tokens. A member will need to reauthorize if the organization wants to reconnect. This does not revoke access on the provider side.
+     * @param string $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
+     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+     * @param bool|null $supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+     * @param string|null $connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to delete.
+     * @return void
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function deleteOrganizationConnectedAccount(
+        string $organizationId,
+        string $slug,
+        ?bool $supportsMultipleConnections = null,
+        ?string $connectedAccountId = null,
+        ?\WorkOS\RequestOptions $options = null,
+    ): void {
+        $query = array_filter([
+            'supports_multiple_connections' => $supportsMultipleConnections,
+            'connected_account_id' => $connectedAccountId,
+        ], fn ($v) => $v !== null);
+        $this->client->request(
+            method: 'DELETE',
+            path: 'organizations/' . rawurlencode($organizationId) . '/connected_accounts/' . rawurlencode($slug),
+            query: $query,
+            options: $options,
+        );
+    }
+
+    /**
+     * List providers for an organization
+     *
+     * Retrieves the organization-owned providers configured for your environment and the organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) information for each. Providers owned by individual users are not included.
+     * @param string $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier to list providers and connected accounts for.
+     * @param bool|null $supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+     * @return \WorkOS\Resource\DataIntegrationsListResponse
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function listOrganizationDataProviders(
+        string $organizationId,
+        ?bool $supportsMultipleConnections = null,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\DataIntegrationsListResponse {
+        $query = array_filter([
+            'supports_multiple_connections' => $supportsMultipleConnections,
+        ], fn ($v) => $v !== null);
+        $response = $this->client->request(
+            method: 'GET',
+            path: 'organizations/' . rawurlencode($organizationId) . '/data_providers',
+            query: $query,
+            options: $options,
+        );
+        return DataIntegrationsListResponse::fromArray($response);
+    }
+
+    /**
+     * Get a connected account
+     *
+     * Retrieves a user's [connected account](https://workos.com/docs/reference/pipes/connected-account) for a specific provider.
+     * @param string $userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
+     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+     * @param string|null $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
+     * @param bool|null $supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+     * @param string|null $connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select a specific connection when the user has several for this provider.
+     * @return \WorkOS\Resource\ConnectedAccount
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function getUserConnectedAccount(
+        string $userId,
+        string $slug,
+        ?string $organizationId = null,
+        ?bool $supportsMultipleConnections = null,
+        ?string $connectedAccountId = null,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\ConnectedAccount {
+        $query = array_filter([
+            'organization_id' => $organizationId,
+            'supports_multiple_connections' => $supportsMultipleConnections,
+            'connected_account_id' => $connectedAccountId,
+        ], fn ($v) => $v !== null);
+        $response = $this->client->request(
+            method: 'GET',
+            path: 'user_management/users/' . rawurlencode($userId) . '/connected_accounts/' . rawurlencode($slug),
+            query: $query,
+            options: $options,
+        );
+        return ConnectedAccount::fromArray($response);
+    }
+
+    /**
+     * Import a connected account
+     *
+     * Imports a [connected account](https://workos.com/docs/reference/pipes/connected-account) for a user by providing OAuth tokens directly. Use this to migrate existing connections or set up connections without going through the OAuth flow.
+     * @param string $userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
+     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+     * @param string|null $accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
+     * @param string|null $accountIdentifier A developer-attested account identifier; null clears it.
+     * @param array<string, string>|null $config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
+     * @param string|null $accessToken The OAuth access token for the connected account.
+     * @param string|null $refreshToken The OAuth refresh token for the connected account.
+     * @param \DateTimeImmutable|null $expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
+     * @param array<string>|null $scopes The OAuth scopes granted for this connection.
+     * @param \WorkOS\Resource\PipeConnectedAccountState|null $state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
+     * @param array<string, mixed>|null $metadata Provider token-response metadata to preserve during import, such as Salesforce instance_url. Only allowlisted, non-sensitive scalar fields from this provider are accepted, including nested fields. Provider refresh responses can update these values. Not accepted on update.
+     * @param string|null $connectionIntent Set to `add` to create another connected account. Omit this field for permanent compatibility behavior.
+     * @param string|null $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
+     * @return \WorkOS\Resource\ConnectedAccount
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function createUserConnectedAccount(
+        string $userId,
+        string $slug,
+        ?string $accountDisplayName = null,
+        ?string $accountIdentifier = null,
+        ?string $accessToken = null,
+        ?string $refreshToken = null,
+        ?\DateTimeImmutable $expiresAt = null,
+        ?array $scopes = null,
+        ?\WorkOS\Resource\PipeConnectedAccountState $state = null,
+        ?string $connectionIntent = null,
+        ?string $organizationId = null,
+        ?\WorkOS\RequestOptions $options = null,
+        ?array $config = null,
+        ?array $metadata = null,
+    ): \WorkOS\Resource\ConnectedAccount {
+        $body = array_filter([
+            'account_display_name' => $accountDisplayName,
+            'account_identifier' => $accountIdentifier,
+            'config' => $config,
+            'access_token' => $accessToken,
+            'refresh_token' => $refreshToken,
+            'expires_at' => \WorkOS\Internal\DateTimeFormat::iso8601($expiresAt),
+            'scopes' => $scopes,
+            'state' => $state?->value,
+            'metadata' => $metadata,
+            'connection_intent' => $connectionIntent,
+        ], fn ($v) => $v !== null);
+        $query = array_filter([
+            'organization_id' => $organizationId,
+        ], fn ($v) => $v !== null);
+        $response = $this->client->request(
+            method: 'POST',
+            path: 'user_management/users/' . rawurlencode($userId) . '/connected_accounts/' . rawurlencode($slug),
+            body: $body,
+            query: $query,
+            options: $options,
+        );
+        return ConnectedAccount::fromArray($response);
+    }
+
+    /**
+     * Update a connected account
+     *
+     * Updates a user's [connected account](https://workos.com/docs/reference/pipes/connected-account) tokens, scopes, state, or provider configuration for a specific provider.
+     * @param string $userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
+     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+     * @param string|null $accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
+     * @param string|null $accountIdentifier A developer-attested account identifier; null clears it.
+     * @param array<string, string>|null $config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
+     * @param string|null $accessToken The OAuth access token for the connected account.
+     * @param string|null $refreshToken The OAuth refresh token for the connected account.
+     * @param \DateTimeImmutable|null $expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
+     * @param array<string>|null $scopes The OAuth scopes granted for this connection.
+     * @param \WorkOS\Resource\PipeConnectedAccountState|null $state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
+     * @param string|null $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
+     * @param bool|null $supportsMultipleConnections Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection.
+     * @param string|null $connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update.
+     * @param string|null $connectionIntent Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior.
+     * @return \WorkOS\Resource\ConnectedAccount
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function updateUserConnectedAccount(
+        string $userId,
+        string $slug,
+        ?string $accountDisplayName = null,
+        ?string $accountIdentifier = null,
+        ?string $accessToken = null,
+        ?string $refreshToken = null,
+        ?\DateTimeImmutable $expiresAt = null,
+        ?array $scopes = null,
+        ?\WorkOS\Resource\PipeConnectedAccountState $state = null,
+        ?string $organizationId = null,
+        ?bool $supportsMultipleConnections = null,
+        ?string $connectedAccountId = null,
+        ?string $connectionIntent = null,
+        ?\WorkOS\RequestOptions $options = null,
+        ?array $config = null,
+    ): \WorkOS\Resource\ConnectedAccount {
+        $body = array_filter([
+            'account_display_name' => $accountDisplayName,
+            'account_identifier' => $accountIdentifier,
+            'config' => $config,
+            'access_token' => $accessToken,
+            'refresh_token' => $refreshToken,
+            'expires_at' => \WorkOS\Internal\DateTimeFormat::iso8601($expiresAt),
+            'scopes' => $scopes,
+            'state' => $state?->value,
+        ], fn ($v) => $v !== null);
+        $query = array_filter([
+            'organization_id' => $organizationId,
+            'supports_multiple_connections' => $supportsMultipleConnections,
+            'connected_account_id' => $connectedAccountId,
+            'connection_intent' => $connectionIntent,
+        ], fn ($v) => $v !== null);
+        $response = $this->client->request(
+            method: 'PUT',
+            path: 'user_management/users/' . rawurlencode($userId) . '/connected_accounts/' . rawurlencode($slug),
+            body: $body,
+            query: $query,
+            options: $options,
+        );
+        return ConnectedAccount::fromArray($response);
+    }
+
+    /**
+     * Delete a connected account
+     *
+     * Disconnects WorkOS's account for the user, including removing any stored access and refresh tokens. The user will need to reauthorize if they want to reconnect. Access is not revoked on the provider side, except for the WorkOS OAuth provider, whose underlying AuthKit grant is revoked.
+     * @param string $userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
+     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+     * @param string|null $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
+     * @param bool|null $supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+     * @param string|null $connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to delete.
+     * @return void
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function deleteUserConnectedAccount(
+        string $userId,
+        string $slug,
+        ?string $organizationId = null,
+        ?bool $supportsMultipleConnections = null,
+        ?string $connectedAccountId = null,
+        ?\WorkOS\RequestOptions $options = null,
+    ): void {
+        $query = array_filter([
+            'organization_id' => $organizationId,
+            'supports_multiple_connections' => $supportsMultipleConnections,
+            'connected_account_id' => $connectedAccountId,
+        ], fn ($v) => $v !== null);
+        $this->client->request(
+            method: 'DELETE',
+            path: 'user_management/users/' . rawurlencode($userId) . '/connected_accounts/' . rawurlencode($slug),
+            query: $query,
+            options: $options,
+        );
+    }
+
+    /**
+     * List providers for a user
+     *
+     * Retrieves a list of available providers and the user's connection status for each. Returns all providers configured for your environment, along with the user's [connected account](https://workos.com/docs/reference/pipes/connected-account) information where applicable.
+     * @param string $userId A [User](https://workos.com/docs/reference/authkit/user) identifier to list providers and connected accounts for.
+     * @param string|null $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter to filter connections for a specific organization.
+     * @param bool|null $supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+     * @return \WorkOS\Resource\DataIntegrationsListResponse
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function listUserDataProviders(
+        string $userId,
+        ?string $organizationId = null,
+        ?bool $supportsMultipleConnections = null,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\DataIntegrationsListResponse {
+        $query = array_filter([
+            'organization_id' => $organizationId,
+            'supports_multiple_connections' => $supportsMultipleConnections,
+        ], fn ($v) => $v !== null);
+        $response = $this->client->request(
+            method: 'GET',
+            path: 'user_management/users/' . rawurlencode($userId) . '/data_providers',
+            query: $query,
+            options: $options,
+        );
+        return DataIntegrationsListResponse::fromArray($response);
     }
 
     /**
@@ -619,435 +1123,5 @@ class Pipes
             options: $options,
         );
         return DataIntegrationAccessTokenResponse::fromArray($response);
-    }
-
-    /**
-     * Get an organization connected account
-     *
-     * Retrieves an organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) for a specific provider.
-     * @param string $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
-     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-     * @param bool|null $supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-     * @param string|null $connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select a specific connection when the organization has several for this provider.
-     * @return \WorkOS\Resource\ConnectedAccount
-     * @throws \WorkOS\Exception\WorkOSException
-     */
-    public function getOrganizationConnectedAccount(
-        string $organizationId,
-        string $slug,
-        ?bool $supportsMultipleConnections = null,
-        ?string $connectedAccountId = null,
-        ?\WorkOS\RequestOptions $options = null,
-    ): \WorkOS\Resource\ConnectedAccount {
-        $query = array_filter([
-            'supports_multiple_connections' => $supportsMultipleConnections,
-            'connected_account_id' => $connectedAccountId,
-        ], fn ($v) => $v !== null);
-        $response = $this->client->request(
-            method: 'GET',
-            path: 'organizations/' . rawurlencode($organizationId) . '/connected_accounts/' . rawurlencode($slug),
-            query: $query,
-            options: $options,
-        );
-        return ConnectedAccount::fromArray($response);
-    }
-
-    /**
-     * Import an organization connected account
-     *
-     * Imports an organization-owned [connected account](https://workos.com/docs/reference/pipes/connected-account) by providing OAuth tokens directly. Omit `connection_intent` to create only the compatibility connection, or set it to `add` to explicitly create another connection. This creation-only endpoint does not accept `connected_account_id` or reauthorization intent.
-     * @param string $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
-     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-     * @param string|null $accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
-     * @param string|null $accountIdentifier A developer-attested account identifier; null clears it.
-     * @param array<string, string>|null $config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
-     * @param string|null $accessToken The OAuth access token for the connected account.
-     * @param string|null $refreshToken The OAuth refresh token for the connected account.
-     * @param \DateTimeImmutable|null $expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
-     * @param array<string>|null $scopes The OAuth scopes granted for this connection.
-     * @param \WorkOS\Resource\PipeConnectedAccountState|null $state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
-     * @param string $userId The [User](https://workos.com/docs/reference/authkit/user) identifier of the organization member on whose behalf the connected account is being imported or updated. The user must be an active member of the organization.
-     * @param array<string, mixed>|null $metadata Provider token-response metadata to preserve during import, such as Salesforce instance_url. Only allowlisted, non-sensitive scalar fields from this provider are accepted, including nested fields. Provider refresh responses can update these values. Not accepted on update.
-     * @param string|null $connectionIntent Set to `add` to create another connected account. Omit this field for permanent compatibility behavior.
-     * @return \WorkOS\Resource\ConnectedAccount
-     * @throws \WorkOS\Exception\WorkOSException
-     */
-    public function createOrganizationConnectedAccount(
-        string $organizationId,
-        string $slug,
-        string $userId,
-        ?string $accountDisplayName = null,
-        ?string $accountIdentifier = null,
-        ?string $accessToken = null,
-        ?string $refreshToken = null,
-        ?\DateTimeImmutable $expiresAt = null,
-        ?array $scopes = null,
-        ?\WorkOS\Resource\PipeConnectedAccountState $state = null,
-        ?string $connectionIntent = null,
-        ?\WorkOS\RequestOptions $options = null,
-        ?array $config = null,
-        ?array $metadata = null,
-    ): \WorkOS\Resource\ConnectedAccount {
-        $body = array_filter([
-            'account_display_name' => $accountDisplayName,
-            'account_identifier' => $accountIdentifier,
-            'config' => $config,
-            'access_token' => $accessToken,
-            'refresh_token' => $refreshToken,
-            'expires_at' => \WorkOS\Internal\DateTimeFormat::iso8601($expiresAt),
-            'scopes' => $scopes,
-            'state' => $state?->value,
-            'user_id' => $userId,
-            'metadata' => $metadata,
-            'connection_intent' => $connectionIntent,
-        ], fn ($v) => $v !== null);
-        $response = $this->client->request(
-            method: 'POST',
-            path: 'organizations/' . rawurlencode($organizationId) . '/connected_accounts/' . rawurlencode($slug),
-            body: $body,
-            options: $options,
-        );
-        return ConnectedAccount::fromArray($response);
-    }
-
-    /**
-     * Update an organization connected account
-     *
-     * Updates an organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) tokens, scopes, state, or provider configuration for a specific provider.
-     * @param string $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
-     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-     * @param string|null $accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
-     * @param string|null $accountIdentifier A developer-attested account identifier; null clears it.
-     * @param array<string, string>|null $config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
-     * @param string|null $accessToken The OAuth access token for the connected account.
-     * @param string|null $refreshToken The OAuth refresh token for the connected account.
-     * @param \DateTimeImmutable|null $expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
-     * @param array<string>|null $scopes The OAuth scopes granted for this connection.
-     * @param \WorkOS\Resource\PipeConnectedAccountState|null $state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
-     * @param string $userId The [User](https://workos.com/docs/reference/authkit/user) identifier of the organization member on whose behalf the connected account is being imported or updated. The user must be an active member of the organization.
-     * @param bool|null $supportsMultipleConnections Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection.
-     * @param string|null $connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update.
-     * @param string|null $connectionIntent Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior.
-     * @return \WorkOS\Resource\ConnectedAccount
-     * @throws \WorkOS\Exception\WorkOSException
-     */
-    public function updateOrganizationConnectedAccount(
-        string $organizationId,
-        string $slug,
-        string $userId,
-        ?string $accountDisplayName = null,
-        ?string $accountIdentifier = null,
-        ?string $accessToken = null,
-        ?string $refreshToken = null,
-        ?\DateTimeImmutable $expiresAt = null,
-        ?array $scopes = null,
-        ?\WorkOS\Resource\PipeConnectedAccountState $state = null,
-        ?bool $supportsMultipleConnections = null,
-        ?string $connectedAccountId = null,
-        ?string $connectionIntent = null,
-        ?\WorkOS\RequestOptions $options = null,
-        ?array $config = null,
-    ): \WorkOS\Resource\ConnectedAccount {
-        $body = array_filter([
-            'account_display_name' => $accountDisplayName,
-            'account_identifier' => $accountIdentifier,
-            'config' => $config,
-            'access_token' => $accessToken,
-            'refresh_token' => $refreshToken,
-            'expires_at' => \WorkOS\Internal\DateTimeFormat::iso8601($expiresAt),
-            'scopes' => $scopes,
-            'state' => $state?->value,
-            'user_id' => $userId,
-        ], fn ($v) => $v !== null);
-        $query = array_filter([
-            'supports_multiple_connections' => $supportsMultipleConnections,
-            'connected_account_id' => $connectedAccountId,
-            'connection_intent' => $connectionIntent,
-        ], fn ($v) => $v !== null);
-        $response = $this->client->request(
-            method: 'PUT',
-            path: 'organizations/' . rawurlencode($organizationId) . '/connected_accounts/' . rawurlencode($slug),
-            body: $body,
-            query: $query,
-            options: $options,
-        );
-        return ConnectedAccount::fromArray($response);
-    }
-
-    /**
-     * Delete an organization connected account
-     *
-     * Disconnects the organization's account for the provider, including removing any stored access and refresh tokens. A member will need to reauthorize if the organization wants to reconnect. This does not revoke access on the provider side.
-     * @param string $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
-     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-     * @param bool|null $supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-     * @param string|null $connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to delete.
-     * @return void
-     * @throws \WorkOS\Exception\WorkOSException
-     */
-    public function deleteOrganizationConnectedAccount(
-        string $organizationId,
-        string $slug,
-        ?bool $supportsMultipleConnections = null,
-        ?string $connectedAccountId = null,
-        ?\WorkOS\RequestOptions $options = null,
-    ): void {
-        $query = array_filter([
-            'supports_multiple_connections' => $supportsMultipleConnections,
-            'connected_account_id' => $connectedAccountId,
-        ], fn ($v) => $v !== null);
-        $this->client->request(
-            method: 'DELETE',
-            path: 'organizations/' . rawurlencode($organizationId) . '/connected_accounts/' . rawurlencode($slug),
-            query: $query,
-            options: $options,
-        );
-    }
-
-    /**
-     * List providers for an organization
-     *
-     * Retrieves the organization-owned providers configured for your environment and the organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) information for each. Providers owned by individual users are not included.
-     * @param string $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier to list providers and connected accounts for.
-     * @param bool|null $supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-     * @return \WorkOS\Resource\DataIntegrationsListResponse
-     * @throws \WorkOS\Exception\WorkOSException
-     */
-    public function listOrganizationDataProviders(
-        string $organizationId,
-        ?bool $supportsMultipleConnections = null,
-        ?\WorkOS\RequestOptions $options = null,
-    ): \WorkOS\Resource\DataIntegrationsListResponse {
-        $query = array_filter([
-            'supports_multiple_connections' => $supportsMultipleConnections,
-        ], fn ($v) => $v !== null);
-        $response = $this->client->request(
-            method: 'GET',
-            path: 'organizations/' . rawurlencode($organizationId) . '/data_providers',
-            query: $query,
-            options: $options,
-        );
-        return DataIntegrationsListResponse::fromArray($response);
-    }
-
-    /**
-     * Get a connected account
-     *
-     * Retrieves a user's [connected account](https://workos.com/docs/reference/pipes/connected-account) for a specific provider.
-     * @param string $userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
-     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-     * @param string|null $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
-     * @param bool|null $supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-     * @param string|null $connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select a specific connection when the user has several for this provider.
-     * @return \WorkOS\Resource\ConnectedAccount
-     * @throws \WorkOS\Exception\WorkOSException
-     */
-    public function getUserConnectedAccount(
-        string $userId,
-        string $slug,
-        ?string $organizationId = null,
-        ?bool $supportsMultipleConnections = null,
-        ?string $connectedAccountId = null,
-        ?\WorkOS\RequestOptions $options = null,
-    ): \WorkOS\Resource\ConnectedAccount {
-        $query = array_filter([
-            'organization_id' => $organizationId,
-            'supports_multiple_connections' => $supportsMultipleConnections,
-            'connected_account_id' => $connectedAccountId,
-        ], fn ($v) => $v !== null);
-        $response = $this->client->request(
-            method: 'GET',
-            path: 'user_management/users/' . rawurlencode($userId) . '/connected_accounts/' . rawurlencode($slug),
-            query: $query,
-            options: $options,
-        );
-        return ConnectedAccount::fromArray($response);
-    }
-
-    /**
-     * Import a connected account
-     *
-     * Imports a [connected account](https://workos.com/docs/reference/pipes/connected-account) for a user by providing OAuth tokens directly. Use this to migrate existing connections or set up connections without going through the OAuth flow.
-     * @param string $userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
-     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-     * @param string|null $accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
-     * @param string|null $accountIdentifier A developer-attested account identifier; null clears it.
-     * @param array<string, string>|null $config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
-     * @param string|null $accessToken The OAuth access token for the connected account.
-     * @param string|null $refreshToken The OAuth refresh token for the connected account.
-     * @param \DateTimeImmutable|null $expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
-     * @param array<string>|null $scopes The OAuth scopes granted for this connection.
-     * @param \WorkOS\Resource\PipeConnectedAccountState|null $state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
-     * @param array<string, mixed>|null $metadata Provider token-response metadata to preserve during import, such as Salesforce instance_url. Only allowlisted, non-sensitive scalar fields from this provider are accepted, including nested fields. Provider refresh responses can update these values. Not accepted on update.
-     * @param string|null $connectionIntent Set to `add` to create another connected account. Omit this field for permanent compatibility behavior.
-     * @param string|null $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
-     * @return \WorkOS\Resource\ConnectedAccount
-     * @throws \WorkOS\Exception\WorkOSException
-     */
-    public function createUserConnectedAccount(
-        string $userId,
-        string $slug,
-        ?string $accountDisplayName = null,
-        ?string $accountIdentifier = null,
-        ?string $accessToken = null,
-        ?string $refreshToken = null,
-        ?\DateTimeImmutable $expiresAt = null,
-        ?array $scopes = null,
-        ?\WorkOS\Resource\PipeConnectedAccountState $state = null,
-        ?string $connectionIntent = null,
-        ?string $organizationId = null,
-        ?\WorkOS\RequestOptions $options = null,
-        ?array $config = null,
-        ?array $metadata = null,
-    ): \WorkOS\Resource\ConnectedAccount {
-        $body = array_filter([
-            'account_display_name' => $accountDisplayName,
-            'account_identifier' => $accountIdentifier,
-            'config' => $config,
-            'access_token' => $accessToken,
-            'refresh_token' => $refreshToken,
-            'expires_at' => \WorkOS\Internal\DateTimeFormat::iso8601($expiresAt),
-            'scopes' => $scopes,
-            'state' => $state?->value,
-            'metadata' => $metadata,
-            'connection_intent' => $connectionIntent,
-        ], fn ($v) => $v !== null);
-        $query = array_filter([
-            'organization_id' => $organizationId,
-        ], fn ($v) => $v !== null);
-        $response = $this->client->request(
-            method: 'POST',
-            path: 'user_management/users/' . rawurlencode($userId) . '/connected_accounts/' . rawurlencode($slug),
-            body: $body,
-            query: $query,
-            options: $options,
-        );
-        return ConnectedAccount::fromArray($response);
-    }
-
-    /**
-     * Update a connected account
-     *
-     * Updates a user's [connected account](https://workos.com/docs/reference/pipes/connected-account) tokens, scopes, state, or provider configuration for a specific provider.
-     * @param string $userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
-     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-     * @param string|null $accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
-     * @param string|null $accountIdentifier A developer-attested account identifier; null clears it.
-     * @param array<string, string>|null $config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
-     * @param string|null $accessToken The OAuth access token for the connected account.
-     * @param string|null $refreshToken The OAuth refresh token for the connected account.
-     * @param \DateTimeImmutable|null $expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
-     * @param array<string>|null $scopes The OAuth scopes granted for this connection.
-     * @param \WorkOS\Resource\PipeConnectedAccountState|null $state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
-     * @param string|null $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
-     * @param bool|null $supportsMultipleConnections Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection.
-     * @param string|null $connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update.
-     * @param string|null $connectionIntent Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior.
-     * @return \WorkOS\Resource\ConnectedAccount
-     * @throws \WorkOS\Exception\WorkOSException
-     */
-    public function updateUserConnectedAccount(
-        string $userId,
-        string $slug,
-        ?string $accountDisplayName = null,
-        ?string $accountIdentifier = null,
-        ?string $accessToken = null,
-        ?string $refreshToken = null,
-        ?\DateTimeImmutable $expiresAt = null,
-        ?array $scopes = null,
-        ?\WorkOS\Resource\PipeConnectedAccountState $state = null,
-        ?string $organizationId = null,
-        ?bool $supportsMultipleConnections = null,
-        ?string $connectedAccountId = null,
-        ?string $connectionIntent = null,
-        ?\WorkOS\RequestOptions $options = null,
-        ?array $config = null,
-    ): \WorkOS\Resource\ConnectedAccount {
-        $body = array_filter([
-            'account_display_name' => $accountDisplayName,
-            'account_identifier' => $accountIdentifier,
-            'config' => $config,
-            'access_token' => $accessToken,
-            'refresh_token' => $refreshToken,
-            'expires_at' => \WorkOS\Internal\DateTimeFormat::iso8601($expiresAt),
-            'scopes' => $scopes,
-            'state' => $state?->value,
-        ], fn ($v) => $v !== null);
-        $query = array_filter([
-            'organization_id' => $organizationId,
-            'supports_multiple_connections' => $supportsMultipleConnections,
-            'connected_account_id' => $connectedAccountId,
-            'connection_intent' => $connectionIntent,
-        ], fn ($v) => $v !== null);
-        $response = $this->client->request(
-            method: 'PUT',
-            path: 'user_management/users/' . rawurlencode($userId) . '/connected_accounts/' . rawurlencode($slug),
-            body: $body,
-            query: $query,
-            options: $options,
-        );
-        return ConnectedAccount::fromArray($response);
-    }
-
-    /**
-     * Delete a connected account
-     *
-     * Disconnects WorkOS's account for the user, including removing any stored access and refresh tokens. The user will need to reauthorize if they want to reconnect. Access is not revoked on the provider side, except for the WorkOS OAuth provider, whose underlying AuthKit grant is revoked.
-     * @param string $userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
-     * @param string $slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-     * @param string|null $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
-     * @param bool|null $supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-     * @param string|null $connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to delete.
-     * @return void
-     * @throws \WorkOS\Exception\WorkOSException
-     */
-    public function deleteUserConnectedAccount(
-        string $userId,
-        string $slug,
-        ?string $organizationId = null,
-        ?bool $supportsMultipleConnections = null,
-        ?string $connectedAccountId = null,
-        ?\WorkOS\RequestOptions $options = null,
-    ): void {
-        $query = array_filter([
-            'organization_id' => $organizationId,
-            'supports_multiple_connections' => $supportsMultipleConnections,
-            'connected_account_id' => $connectedAccountId,
-        ], fn ($v) => $v !== null);
-        $this->client->request(
-            method: 'DELETE',
-            path: 'user_management/users/' . rawurlencode($userId) . '/connected_accounts/' . rawurlencode($slug),
-            query: $query,
-            options: $options,
-        );
-    }
-
-    /**
-     * List providers for a user
-     *
-     * Retrieves a list of available providers and the user's connection status for each. Returns all providers configured for your environment, along with the user's [connected account](https://workos.com/docs/reference/pipes/connected-account) information where applicable.
-     * @param string $userId A [User](https://workos.com/docs/reference/authkit/user) identifier to list providers and connected accounts for.
-     * @param string|null $organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter to filter connections for a specific organization.
-     * @param bool|null $supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-     * @return \WorkOS\Resource\DataIntegrationsListResponse
-     * @throws \WorkOS\Exception\WorkOSException
-     */
-    public function listUserDataProviders(
-        string $userId,
-        ?string $organizationId = null,
-        ?bool $supportsMultipleConnections = null,
-        ?\WorkOS\RequestOptions $options = null,
-    ): \WorkOS\Resource\DataIntegrationsListResponse {
-        $query = array_filter([
-            'organization_id' => $organizationId,
-            'supports_multiple_connections' => $supportsMultipleConnections,
-        ], fn ($v) => $v !== null);
-        $response = $this->client->request(
-            method: 'GET',
-            path: 'user_management/users/' . rawurlencode($userId) . '/data_providers',
-            query: $query,
-            options: $options,
-        );
-        return DataIntegrationsListResponse::fromArray($response);
     }
 }
