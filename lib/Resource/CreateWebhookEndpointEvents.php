@@ -11,6 +11,8 @@ enum CreateWebhookEndpointEvents: string
     case AgentBlueprintCreated = 'agent.blueprint.created';
     case AgentBlueprintDeleted = 'agent.blueprint.deleted';
     case AgentBlueprintUpdated = 'agent.blueprint.updated';
+    case AgentIdentityDeleted = 'agent.identity.deleted';
+    case AgentIdentityMerged = 'agent.identity.merged';
     case AgentInstanceCreated = 'agent.instance.created';
     case AgentInstanceDeleted = 'agent.instance.deleted';
     case AgentInstanceSessionCreated = 'agent.instance.session.created';
@@ -27,7 +29,7 @@ enum CreateWebhookEndpointEvents: string
     case AuthenticationEmailVerificationSucceeded = 'authentication.email_verification_succeeded';
     case AuthenticationMagicAuthFailed = 'authentication.magic_auth_failed';
     case AuthenticationMagicAuthSucceeded = 'authentication.magic_auth_succeeded';
-    case AuthenticationMfaSucceeded = 'authentication.mfa_succeeded';
+    case AuthenticationMFASucceeded = 'authentication.mfa_succeeded';
     case AuthenticationOAuthFailed = 'authentication.oauth_failed';
     case AuthenticationOAuthSucceeded = 'authentication.oauth_succeeded';
     case AuthenticationPasswordFailed = 'authentication.password_failed';
@@ -122,6 +124,9 @@ enum CreateWebhookEndpointEvents: string
     case PipesConnectedAccountConnectionFailed = 'pipes.connected_account.connection_failed';
     case PipesConnectedAccountDisconnected = 'pipes.connected_account.disconnected';
     case PipesConnectedAccountReauthorizationNeeded = 'pipes.connected_account.reauthorization_needed';
+    case ProtectedResourceCreated = 'protected_resource.created';
+    case ProtectedResourceDeleted = 'protected_resource.deleted';
+    case ProtectedResourceUpdated = 'protected_resource.updated';
     case SessionCreated = 'session.created';
     case SessionRevoked = 'session.revoked';
     case WaitlistUserApproved = 'waitlist_user.approved';

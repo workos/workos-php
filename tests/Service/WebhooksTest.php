@@ -49,7 +49,7 @@ class WebhooksTest extends TestCase
     {
         $fixture = $this->loadFixture('webhook_endpoint');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->webhooks()->getWebhookEndpoint('test_id');
+        $result = $client->webhooks()->getWebhookEndpoint(id: 'test_id');
         $this->assertInstanceOf(\WorkOS\Resource\WebhookEndpoint::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['endpoint_url'], $result->endpointUrl);
