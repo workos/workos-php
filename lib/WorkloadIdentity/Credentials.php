@@ -84,16 +84,16 @@ final class Credentials implements CredentialsContract
     private int $generation = 0;
 
     /**
-     * @param IdentityTokenProvider|callable(): string $identityTokenProvider Returns the workload's JWT. Called for every exchange attempt.
+     * @param IdentityTokenProvider|callable(): string $identityTokenProvider Returns the workload's JWT. Called for every exchange attempt. White space around the JWT is removed before it is sent.
      * @param string|null                              $clientId              The M2M application's client ID. Defaults to `WORKOS_CLIENT_ID`.
-     * @param string|null                              $tokenUrl              The token exchange endpoint, an `https` URL. Required: there is no built-in default, and no environment variable is read for it.
+     * @param string|null                              $tokenUrl              The token exchange endpoint, an `https` URL with no user name or password. Required: there is no built-in default, and no environment variable is read for it.
      * @param string|null                              $environmentId         Optional, and set only here: no environment variable is read for it. When set, it is sent as the `x-url-environment-id` header on every API request; when left out, null or empty, the header is not sent. The server binds a workload identity client to exactly one environment, so the header selects nothing: it is a safety check, and a value that names a different environment gets `403 environment_mismatch`.
      * @param string|null                              $resource              The `resource` form field. Defaults to `https://api.workos.com`.
      * @param string|null                              $scope                 The `scope` form field. Optional, and set only here: no environment variable is read for it. Left out of the form when not set or empty.
      * @param (callable(): float)|null                 $clock                 Seconds on a monotonic clock. Leave unset outside tests.
      * @param (callable(int): void)|null               $sleeper               Waits the given number of microseconds between exchange attempts. Leave unset outside tests.
      *
-     * @throws WorkloadIdentityException with `invalid_configuration` when the client ID is missing from both the argument and `WORKOS_CLIENT_ID`, when the token URL is missing, or when the token URL is not an absolute `https` URL.
+     * @throws WorkloadIdentityException with `invalid_configuration` when the client ID is missing from both the argument and `WORKOS_CLIENT_ID`, when the token URL is missing, when the token URL is not an absolute `https` URL, or when the token URL carries a user name or a password.
      */
     public function __construct(
         IdentityTokenProvider|callable $identityTokenProvider,
@@ -192,7 +192,9 @@ final class Credentials implements CredentialsContract
 
             try {
                 // Called again on every attempt: the token may have rotated.
-                $assertion = ($this->identityTokenProvider)();
+                // Trimmed once, here: the form carries the trimmed token, and
+                // the redaction looks for the string the form carried.
+                $assertion = trim(($this->identityTokenProvider)());
                 if ($assertion === '') {
                     throw new \UnexpectedValueException('The identity token provider returned an empty token.');
                 }
@@ -408,7 +410,8 @@ final class Credentials implements CredentialsContract
 
     /**
      * A token URL without a scheme or a host would fail on first use with an
-     * error that says nothing about the setting, so it is rejected here.
+     * error that says nothing about the setting, so it is rejected here. So
+     * is a token URL that carries a user name or a password.
      */
     private static function httpsUrl(string $tokenUrl): string
     {
@@ -420,6 +423,17 @@ final class Credentials implements CredentialsContract
             throw new WorkloadIdentityException(
                 WorkloadIdentityException::INVALID_CONFIGURATION,
                 'tokenUrl must be an absolute https URL',
+            );
+        }
+
+        // libcurl, below Guzzle, turns a user name and a password in the URL
+        // into an `Authorization: Basic` header, and the exchange must send
+        // no `Authorization` header. The public `$tokenUrl` property would
+        // also keep the password. The description does not repeat the URL.
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            throw new WorkloadIdentityException(
+                WorkloadIdentityException::INVALID_CONFIGURATION,
+                'tokenUrl must not contain a user name or password',
             );
         }
 

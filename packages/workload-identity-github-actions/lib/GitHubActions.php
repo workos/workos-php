@@ -12,7 +12,7 @@ use WorkOS\WorkloadIdentity\IdentityTokenProvider;
  * Gets the workflow's OIDC token from GitHub Actions.
  *
  *     $credentials = new \WorkOS\WorkloadIdentity\Credentials(
- *         identityTokenProvider: GitHubActions::create('https://api.workos.com'),
+ *         identityTokenProvider: GitHubActions::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT'),
  *     );
  *
  * The workflow or job needs `permissions: id-token: write`.
@@ -29,7 +29,7 @@ final class GitHubActions implements IdentityTokenProvider
     }
 
     /**
-     * @param string $audience The audience to request the token for. It must match the trust rule; the conventional value is `https://api.workos.com`.
+     * @param string $audience The audience to request the token for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
      */
     public static function create(string $audience): self
     {

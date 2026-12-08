@@ -31,14 +31,14 @@ final class GcpMetadataTest extends TestCase
     {
         $server = $this->server(200, "gcp-jwt\n");
 
-        $token = $this->provider($server, 'https://api.workos.com')->getIdentityToken();
+        $token = $this->provider($server, 'urn:workos:client:client_123')->getIdentityToken();
 
         $this->assertSame('gcp-jwt', $token);
         $requests = $server->requests();
         $this->assertCount(1, $requests);
         $this->assertSame('GET', $requests[0]['method']);
         $this->assertSame(
-            '/computeMetadata/v1/instance/service-accounts/default/identity?audience=https%3A%2F%2Fapi.workos.com&format=full',
+            '/computeMetadata/v1/instance/service-accounts/default/identity?audience=urn%3Aworkos%3Aclient%3Aclient_123&format=full',
             $requests[0]['uri'],
         );
         $this->assertSame('Google', $requests[0]['headers']['metadata-flavor']);
@@ -47,17 +47,17 @@ final class GcpMetadataTest extends TestCase
     public function testWIF_GCP_02_ANon200OrAnEmptyBodyIsAnErrorAndNoRedirectIsFollowed(): void
     {
         // A 404.
-        $error = $this->failureOf($this->provider($this->server(404, 'Not Found'), 'https://api.workos.com'));
+        $error = $this->failureOf($this->provider($this->server(404, 'Not Found'), 'urn:workos:client:client_123'));
         $this->assertStringContainsString('404', $error->getMessage());
 
         // A 200 with an empty body.
-        $error = $this->failureOf($this->provider($this->server(200, ''), 'https://api.workos.com'));
+        $error = $this->failureOf($this->provider($this->server(200, ''), 'urn:workos:client:client_123'));
         $this->assertStringContainsString('empty', $error->getMessage());
 
         // A 302 to a second mock.
         $second = $this->server(200, 'gcp-jwt');
         $first = $this->server(302, '', ['Location' => $second->url . '/identity']);
-        $error = $this->failureOf($this->provider($first, 'https://api.workos.com'));
+        $error = $this->failureOf($this->provider($first, 'urn:workos:client:client_123'));
         $this->assertStringContainsString('302', $error->getMessage());
         $this->assertCount(1, $first->requests());
         $this->assertCount(0, $second->requests());
@@ -65,7 +65,7 @@ final class GcpMetadataTest extends TestCase
 
     public function testAWhitespaceOnlyBodyIsAnError(): void
     {
-        $error = $this->failureOf($this->provider($this->server(200, " \n"), 'https://api.workos.com'));
+        $error = $this->failureOf($this->provider($this->server(200, " \n"), 'urn:workos:client:client_123'));
 
         $this->assertStringContainsString('empty', $error->getMessage());
     }
@@ -73,7 +73,7 @@ final class GcpMetadataTest extends TestCase
     public function testAnUnreachableMetadataServerIsAnError(): void
     {
         $server = $this->server();
-        $provider = $this->provider($server, 'https://api.workos.com');
+        $provider = $this->provider($server, 'urn:workos:client:client_123');
         $server->stop();
         $this->servers = [];
 
@@ -97,7 +97,7 @@ final class GcpMetadataTest extends TestCase
         try {
             $server = $this->server(200, 'gcp-jwt');
 
-            $this->assertSame('gcp-jwt', $this->provider($server, 'https://api.workos.com')->getIdentityToken());
+            $this->assertSame('gcp-jwt', $this->provider($server, 'urn:workos:client:client_123')->getIdentityToken());
             $this->assertCount(1, $server->requests());
         } finally {
             foreach ($saved as $name => $value) {
@@ -120,7 +120,7 @@ final class GcpMetadataTest extends TestCase
 
     public function testTheMetadataServerAddressIsNotAnOption(): void
     {
-        $provider = GcpMetadata::create('https://api.workos.com');
+        $provider = GcpMetadata::create('urn:workos:client:client_123');
 
         $this->assertSame('http://metadata.google.internal', self::baseUrl()->getValue($provider));
         $this->assertCount(1, (new \ReflectionMethod(GcpMetadata::class, 'create'))->getParameters());
@@ -128,7 +128,7 @@ final class GcpMetadataTest extends TestCase
 
     public function testItIsAnIdentityTokenProviderAndRequiresAnAudience(): void
     {
-        $this->assertInstanceOf(IdentityTokenProvider::class, GcpMetadata::create('https://api.workos.com'));
+        $this->assertInstanceOf(IdentityTokenProvider::class, GcpMetadata::create('urn:workos:client:client_123'));
 
         $this->expectException(\InvalidArgumentException::class);
         GcpMetadata::create('');

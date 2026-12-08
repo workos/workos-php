@@ -25,14 +25,15 @@ use WorkOS\WorkloadIdentity\Credentials;
 use WorkOS\WorkloadIdentity\GitHubActions\GitHubActions;
 
 $credentials = new Credentials(
-    identityTokenProvider: GitHubActions::create('https://api.workos.com'),
+    identityTokenProvider: GitHubActions::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT'),
+    clientId: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
     tokenUrl: 'https://auth.example.com/oauth2/token',
 );
 
 $workos = Client::create($credentials);
 ```
 
-The argument to `GitHubActions::create()` is the audience the token is requested for. It must match the audience of the application's trust rule.
+The argument to `GitHubActions::create()` is the audience the token is requested for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
 
 `Credentials` reads the client ID from `WORKOS_CLIENT_ID` when it is not passed. That is the only environment variable it reads; the token URL is always passed in code. See [Workload identity](https://github.com/workos/workos-php#workload-identity) in the SDK's README for every setting.
 

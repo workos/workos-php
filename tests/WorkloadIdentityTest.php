@@ -810,6 +810,64 @@ class WorkloadIdentityTest extends TestCase
         $this->assertSame('assertion-env', self::form($this->tokenRequests[0])['assertion']);
     }
 
+    public function testTokenEnvRemovesWhiteSpaceAroundTheToken(): void
+    {
+        // A variable set from a file or a command often ends with a newline.
+        putenv("MY_JWT=  assertion-env\n");
+
+        $this->assertSame('assertion-env', TokenEnv::create('MY_JWT')->getIdentityToken());
+
+        $credentials = $this->credentials(
+            $this->tokenEndpoint([self::tokenResponse('access-1')]),
+            identityTokenProvider: TokenEnv::create('MY_JWT'),
+        );
+        $credentials->resolve();
+
+        $this->assertSame('assertion-env', self::form($this->tokenRequests[0])['assertion']);
+        $this->assertStringNotContainsString('%0A', (string) $this->tokenRequests[0]->getBody());
+    }
+
+    public function testTheIdentityTokenIsTrimmedBeforeItIsSentAndTheTrimmedTokenIsWhatAnErrorRedacts(): void
+    {
+        // The token endpoint repeats the token it was sent, which is the trimmed one.
+        $repeat = static function (RequestInterface $request): Response {
+            return self::oauthError('invalid_grant', sprintf('not %s', self::form($request)['assertion']));
+        };
+        $credentials = $this->credentials(
+            $this->tokenEndpoint([$repeat]),
+            identityTokenProvider: static fn (): string => "  SECRET-ASSERTION-VALUE\n",
+        );
+
+        $error = $this->failureOf(static fn () => $credentials->resolve());
+
+        $this->assertSame('SECRET-ASSERTION-VALUE', self::form($this->tokenRequests[0])['assertion']);
+        $this->assertInstanceOf(WorkloadIdentityException::class, $error);
+        $this->assertSame('not [redacted]', $error->description);
+        $this->assertNoSecret('SECRET-ASSERTION-VALUE', $error, 'an untrimmed token from a callback');
+    }
+
+    public function testAnIdentityTokenThatIsOnlyWhiteSpaceIsAProviderFailure(): void
+    {
+        $credentials = $this->credentials(
+            $this->tokenEndpoint([]),
+            identityTokenProvider: static fn (): string => " \n\t",
+        );
+
+        $error = $this->failureOf(static fn () => $credentials->resolve());
+
+        $this->assertInstanceOf(WorkloadIdentityException::class, $error);
+        $this->assertSame(WorkloadIdentityException::PROVIDER_FAILED, $error->errorCode);
+        $this->assertCount(0, $this->tokenRequests);
+    }
+
+    public function testTheInvalidGrantHintNamesTheAudienceOfTheClient(): void
+    {
+        $hint = (new WorkloadIdentityException('invalid_grant'))->hint;
+
+        $this->assertStringContainsString('urn:workos:client:<client_id>', $hint);
+        $this->assertStringNotContainsString('https://api.workos.com', $hint);
+    }
+
     public function testWIF_22_b_ACallbackSuppliesTheAssertion(): void
     {
         $credentials = $this->credentials(
@@ -1237,6 +1295,49 @@ class WorkloadIdentityTest extends TestCase
         $this->assertSame('HTTPS://auth.workos.test:8443/oauth2/token', $credentials->tokenUrl);
     }
 
+    #[DataProvider('tokenUrlsWithUserinfo')]
+    public function testATokenUrlThatCarriesAUserNameOrAPasswordIsRejectedAtConstruction(string $tokenUrl): void
+    {
+        $error = $this->failureOf(fn () => new Credentials(
+            $this->provider('assertion-1'),
+            clientId: 'client_wif_test',
+            tokenUrl: $tokenUrl,
+            environmentId: 'environment_wif_test',
+        ));
+
+        $this->assertInstanceOf(WorkloadIdentityException::class, $error);
+        $this->assertSame(WorkloadIdentityException::INVALID_CONFIGURATION, $error->errorCode);
+        $this->assertSame('tokenUrl must not contain a user name or password', $error->description);
+        // The error does not repeat the URL, so it does not repeat the password.
+        $this->assertStringNotContainsString('SECRET-PASSWORD', $error->getMessage());
+        $this->assertSame(0, $this->providerCalls);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function tokenUrlsWithUserinfo(): array
+    {
+        return [
+            'a user name' => ['https://user@auth.workos.test/oauth2/token'],
+            'a user name and a password' => ['https://user:SECRET-PASSWORD@auth.workos.test/oauth2/token'],
+            'an empty user name and a password' => ['https://:SECRET-PASSWORD@auth.workos.test/oauth2/token'],
+            'an empty user name' => ['https://@auth.workos.test/oauth2/token'],
+        ];
+    }
+
+    public function testAnAtSignOutsideTheAuthorityIsNotAUserName(): void
+    {
+        foreach (['https://auth.workos.test/oauth2/token?hint=a@b', 'https://auth.workos.test/a@b/oauth2/token'] as $tokenUrl) {
+            $credentials = new Credentials(
+                $this->provider('assertion-1'),
+                clientId: 'client_wif_test',
+                tokenUrl: $tokenUrl,
+            );
+            $this->assertSame($tokenUrl, $credentials->tokenUrl);
+        }
+    }
+
     public function testExhaustedRetriesReportTheLastFailure(): void
     {
         $responses = [];
@@ -1263,7 +1364,11 @@ class WorkloadIdentityTest extends TestCase
             $this->fail('Expected WorkloadIdentityException');
         } catch (WorkloadIdentityException $e) {
             $this->assertSame('temporarily_unavailable', $e->errorCode);
-            $this->assertSame('The token endpoint rejected the exchange.', $e->hint);
+            // The server's 503 has a hint of its own, not the general one.
+            $this->assertSame(
+                'The token endpoint could not reach a service it depends on. The request itself was not at fault, and each retry sent a new identity token. Try again later.',
+                $e->hint,
+            );
         }
         $this->assertCount(HttpClient::DEFAULT_MAX_RETRIES + 1, $this->tokenRequests);
     }
@@ -1409,6 +1514,15 @@ class WorkloadIdentityTest extends TestCase
             } catch (\RuntimeException $e) {
                 $this->assertNotSame('', $e->getMessage());
             }
+        }
+
+        // A variable that holds only white space has no token either.
+        putenv("MY_JWT=  \n");
+        try {
+            TokenEnv::create('MY_JWT')->getIdentityToken();
+            $this->fail('Expected RuntimeException');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('The identity token environment variable is empty: MY_JWT', $e->getMessage());
         }
     }
 

@@ -67,7 +67,7 @@ final class AwsStsTest extends TestCase
 
     public function testWIF_AWS_01_CallsGetWebIdentityTokenWithTheAudienceAndRs256OnARegionalEndpoint(): void
     {
-        $provider = AwsSts::create('https://api.workos.com', 'us-east-1');
+        $provider = AwsSts::create('urn:workos:client:client_123', 'us-east-1');
         $sts = $this->stub($provider, [new Result(['WebIdentityToken' => 'aws-jwt'])]);
 
         $token = $provider->getIdentityToken();
@@ -76,7 +76,7 @@ final class AwsStsTest extends TestCase
         $this->assertSame(0, $sts->count());
         $command = $sts->getLastCommand();
         $this->assertSame('GetWebIdentityToken', $command->getName());
-        $this->assertSame(['https://api.workos.com'], $command['Audience']);
+        $this->assertSame(['urn:workos:client:client_123'], $command['Audience']);
         $this->assertSame('RS256', $command['SigningAlgorithm']);
         $this->assertNull($command['DurationSeconds']);
 
@@ -86,7 +86,7 @@ final class AwsStsTest extends TestCase
 
         // With no region available, building the provider is an error.
         try {
-            AwsSts::create('https://api.workos.com');
+            AwsSts::create('urn:workos:client:client_123');
             $this->fail('Expected InvalidArgumentException');
         } catch (\InvalidArgumentException $e) {
             $this->assertStringContainsString('region is required', $e->getMessage());
@@ -95,7 +95,7 @@ final class AwsStsTest extends TestCase
 
     public function testWIF_AWS_02_AnStsErrorSurfacesAsAProviderErrorNamingTheCall(): void
     {
-        $provider = AwsSts::create('https://api.workos.com', 'us-east-1');
+        $provider = AwsSts::create('urn:workos:client:client_123', 'us-east-1');
         $this->stub($provider, [
             static fn (CommandInterface $command): StsException => new StsException(
                 'User is not authorized to perform: sts:GetWebIdentityToken',
@@ -116,7 +116,7 @@ final class AwsStsTest extends TestCase
     public function testTheRegionCanComeFromTheAwsSdk(): void
     {
         putenv('AWS_REGION=eu-west-1');
-        $provider = AwsSts::create('https://api.workos.com');
+        $provider = AwsSts::create('urn:workos:client:client_123');
         $sts = $this->stub($provider, [new Result(['WebIdentityToken' => 'aws-jwt'])]);
 
         $provider->getIdentityToken();
@@ -130,12 +130,12 @@ final class AwsStsTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('regional STS endpoint');
 
-        AwsSts::create('https://api.workos.com', 'aws-global');
+        AwsSts::create('urn:workos:client:client_123', 'aws-global');
     }
 
     public function testTheStsClientIsBuiltOnceAndCalledOnEveryCall(): void
     {
-        $provider = AwsSts::create('https://api.workos.com', 'us-east-1');
+        $provider = AwsSts::create('urn:workos:client:client_123', 'us-east-1');
         $client = self::client($provider);
         $sts = $this->stub($provider, [
             new Result(['WebIdentityToken' => 'aws-jwt-1']),
@@ -159,7 +159,7 @@ final class AwsStsTest extends TestCase
         // What the AWS SDK would follow if the provider left retries to it.
         putenv('AWS_MAX_ATTEMPTS=5');
         putenv('AWS_RETRY_MODE=standard');
-        $provider = AwsSts::create('https://api.workos.com', 'us-east-1');
+        $provider = AwsSts::create('urn:workos:client:client_123', 'us-east-1');
         $requests = 0;
         $fail = static function (CommandInterface $command) use (&$requests, $code, $status): StsException {
             $requests++;
@@ -192,7 +192,7 @@ final class AwsStsTest extends TestCase
 
     public function testEveryStsRequestHasAConnectAndARequestTimeout(): void
     {
-        $provider = AwsSts::create('https://api.workos.com', 'us-east-1');
+        $provider = AwsSts::create('urn:workos:client:client_123', 'us-east-1');
         $sts = $this->stub($provider, [new Result(['WebIdentityToken' => 'aws-jwt'])]);
 
         $provider->getIdentityToken();
@@ -206,7 +206,7 @@ final class AwsStsTest extends TestCase
 
     public function testAResponseWithoutATokenIsAnError(): void
     {
-        $provider = AwsSts::create('https://api.workos.com', 'us-east-1');
+        $provider = AwsSts::create('urn:workos:client:client_123', 'us-east-1');
         $this->stub($provider, [new Result([])]);
 
         $this->expectException(\RuntimeException::class);
@@ -219,7 +219,7 @@ final class AwsStsTest extends TestCase
     {
         putenv('AWS_ACCESS_KEY_ID');
         putenv('AWS_SECRET_ACCESS_KEY');
-        $provider = AwsSts::create('https://api.workos.com', 'us-east-1');
+        $provider = AwsSts::create('urn:workos:client:client_123', 'us-east-1');
         $this->stub($provider, [new Result(['WebIdentityToken' => 'aws-jwt'])]);
 
         $this->expectException(\RuntimeException::class);
@@ -230,7 +230,7 @@ final class AwsStsTest extends TestCase
 
     public function testItIsAnIdentityTokenProviderAndRequiresAnAudience(): void
     {
-        $this->assertInstanceOf(IdentityTokenProvider::class, AwsSts::create('https://api.workos.com', 'us-east-1'));
+        $this->assertInstanceOf(IdentityTokenProvider::class, AwsSts::create('urn:workos:client:client_123', 'us-east-1'));
 
         $this->expectException(\InvalidArgumentException::class);
         AwsSts::create('', 'us-east-1');

@@ -50,7 +50,7 @@ use WorkOS\WorkloadIdentity\Credentials;
 use WorkOS\WorkloadIdentity\GitHubActions\GitHubActions;
 
 $credentials = new Credentials(
-    identityTokenProvider: GitHubActions::create('https://api.workos.com'),
+    identityTokenProvider: GitHubActions::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT'),
     clientId: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
     tokenUrl: 'https://auth.example.com/oauth2/token',
     environmentId: 'environment_01EHZNVPK3SFK441A1RGBFSHRT',
@@ -64,18 +64,18 @@ $organizations = $workos->organizations()->listOrganizations();
 | --- | --- | --- |
 | `identityTokenProvider` | Returns the workload's identity token | Required |
 | `clientId` | The M2M application's client ID | `WORKOS_CLIENT_ID` |
-| `tokenUrl` | The token exchange endpoint. It must be an `https` URL | Required |
+| `tokenUrl` | The token exchange endpoint. It must be an `https` URL with no user name or password | Required |
 | `environmentId` | Optional. The environment the application is bound to, sent as a safety check | None. Set it in code, or it is not sent |
 | `resource` | The API the access token is for | `https://api.workos.com` |
 | `scope` | Optional. The scopes to request | None. Set it in code, or none is requested |
 
-`clientId` and `tokenUrl` are required: constructing the credentials throws when one is missing. `WORKOS_CLIENT_ID` is the only environment variable the credentials read: it fills in `clientId` when that argument is left out. Every other setting is passed in code.
+`clientId` and `tokenUrl` are required: constructing the credentials throws when one is missing. It also throws when `tokenUrl` is not an absolute `https` URL, or when it carries a user name or a password. `WORKOS_CLIENT_ID` is the only environment variable the credentials read: it fills in `clientId` when that argument is left out. Every other setting is passed in code.
 
 `environmentId` is optional, and it is set only in code: the SDK reads no environment variable for it. WorkOS binds a workload identity client to exactly one environment and takes the environment from that binding, so the ID selects nothing. When it is set, the SDK sends it as the `x-url-environment-id` header on every API request, as a safety check: a value that names a different environment gets `403 environment_mismatch`. When it is not set, or is empty, the header is not sent.
 
 ### Providers
 
-Each platform's provider is a separate package, developed in this repository under [`packages/`](packages). The argument is the audience the token is requested for, which must match the application's trust rule.
+Each platform's provider is a separate package, developed in this repository under [`packages/`](packages). The argument is the audience the token is requested for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
 
 ```
 composer require workos/workos-php-workload-identity-github-actions
@@ -87,14 +87,14 @@ composer require workos/workos-php-workload-identity-aws
 // GitHub Actions. The workflow or job needs `permissions: id-token: write`.
 use WorkOS\WorkloadIdentity\GitHubActions\GitHubActions;
 
-$provider = GitHubActions::create('https://api.workos.com');
+$provider = GitHubActions::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT');
 ```
 
 ```php
 // GCP, wherever the metadata server is reachable: Compute Engine, GKE, Cloud Run.
 use WorkOS\WorkloadIdentity\Gcp\GcpMetadata;
 
-$provider = GcpMetadata::create('https://api.workos.com');
+$provider = GcpMetadata::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT');
 ```
 
 ```php
@@ -102,7 +102,7 @@ $provider = GcpMetadata::create('https://api.workos.com');
 // optional when the AWS SDK can resolve one.
 use WorkOS\WorkloadIdentity\Aws\AwsSts;
 
-$provider = AwsSts::create('https://api.workos.com', 'us-east-1');
+$provider = AwsSts::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT', 'us-east-1');
 ```
 
 For any other source, use a file, an environment variable or your own callable. All three are read again on every exchange, so a rotated token is picked up:

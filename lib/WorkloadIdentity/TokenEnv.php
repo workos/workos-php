@@ -8,7 +8,8 @@ namespace WorkOS\WorkloadIdentity;
 
 /**
  * Reads the identity token from an environment variable. The variable is
- * read again on every call.
+ * read again on every call. White space around the token is removed, as it
+ * is for a token file.
  */
 final class TokenEnv implements IdentityTokenProvider
 {
@@ -23,9 +24,14 @@ final class TokenEnv implements IdentityTokenProvider
 
     public function getIdentityToken(): string
     {
-        $token = getenv($this->name);
-        if ($token === false || $token === '') {
+        $value = getenv($this->name);
+        if ($value === false || $value === '') {
             throw new \RuntimeException(sprintf('The identity token environment variable is not set: %s', $this->name));
+        }
+
+        $token = trim($value);
+        if ($token === '') {
+            throw new \RuntimeException(sprintf('The identity token environment variable is empty: %s', $this->name));
         }
 
         return $token;

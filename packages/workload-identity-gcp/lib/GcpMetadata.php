@@ -14,7 +14,7 @@ use WorkOS\WorkloadIdentity\IdentityTokenProvider;
  * Engine, GKE, Cloud Run, Cloud Functions and App Engine.
  *
  *     $credentials = new \WorkOS\WorkloadIdentity\Credentials(
- *         identityTokenProvider: GcpMetadata::create('https://api.workos.com'),
+ *         identityTokenProvider: GcpMetadata::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT'),
  *     );
  *
  * Holds no cache and does no retries: the SDK calls it again for every
@@ -37,7 +37,7 @@ final class GcpMetadata implements IdentityTokenProvider
     }
 
     /**
-     * @param string $audience The audience to request the token for. It must match the trust rule; the conventional value is `https://api.workos.com`.
+     * @param string $audience The audience to request the token for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
      */
     public static function create(string $audience): self
     {

@@ -18,14 +18,15 @@ use WorkOS\WorkloadIdentity\Client;
 use WorkOS\WorkloadIdentity\Credentials;
 
 $credentials = new Credentials(
-    identityTokenProvider: AwsSts::create('https://api.workos.com', 'us-east-1'),
+    identityTokenProvider: AwsSts::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT', 'us-east-1'),
+    clientId: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
     tokenUrl: 'https://auth.example.com/oauth2/token',
 );
 
 $workos = Client::create($credentials);
 ```
 
-The first argument to `AwsSts::create()` is the audience the token is requested for. It must match the audience of the application's trust rule. The second is the AWS region whose STS endpoint to call; leave it out when the AWS SDK can resolve one from `AWS_REGION` or the shared config file.
+The first argument to `AwsSts::create()` is the audience the token is requested for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID. The second is the AWS region whose STS endpoint to call; leave it out when the AWS SDK can resolve one from `AWS_REGION` or the shared config file.
 
 `Credentials` reads the client ID from `WORKOS_CLIENT_ID` when it is not passed. That is the only environment variable it reads; the token URL is always passed in code. See [Workload identity](https://github.com/workos/workos-php#workload-identity) in the SDK's README for every setting.
 

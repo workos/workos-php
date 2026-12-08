@@ -49,13 +49,13 @@ final class GitHubActionsTest extends TestCase
         putenv('ACTIONS_ID_TOKEN_REQUEST_URL=' . $server->url . '/token?api-version=2.0');
         putenv('ACTIONS_ID_TOKEN_REQUEST_TOKEN=gha-request-token');
 
-        $token = GitHubActions::create('https://api.workos.com')->getIdentityToken();
+        $token = GitHubActions::create('urn:workos:client:client_123')->getIdentityToken();
 
         $this->assertSame('gha-jwt', $token);
         $requests = $server->requests();
         $this->assertCount(1, $requests);
         $this->assertSame('GET', $requests[0]['method']);
-        $this->assertSame('/token?api-version=2.0&audience=https%3A%2F%2Fapi.workos.com', $requests[0]['uri']);
+        $this->assertSame('/token?api-version=2.0&audience=urn%3Aworkos%3Aclient%3Aclient_123', $requests[0]['uri']);
         $this->assertSame('Bearer gha-request-token', $requests[0]['headers']['authorization']);
         $this->assertSame('application/json', $requests[0]['headers']['accept']);
     }
@@ -63,7 +63,7 @@ final class GitHubActionsTest extends TestCase
     public function testWIF_GHA_02_MissingEnvironmentVariablesFailWithThePermissionHint(): void
     {
         $server = $this->server(200, '{"value":"gha-jwt"}');
-        $provider = GitHubActions::create('https://api.workos.com');
+        $provider = GitHubActions::create('urn:workos:client:client_123');
 
         // No request URL.
         putenv('ACTIONS_ID_TOKEN_REQUEST_TOKEN=gha-request-token');
@@ -82,7 +82,7 @@ final class GitHubActionsTest extends TestCase
         $server = $this->server(404, 'Not Found');
         $this->pointAt($server);
 
-        $error = $this->failureOf(GitHubActions::create('https://api.workos.com'));
+        $error = $this->failureOf(GitHubActions::create('urn:workos:client:client_123'));
 
         $this->assertStringContainsString('404', $error->getMessage());
     }
@@ -92,7 +92,7 @@ final class GitHubActionsTest extends TestCase
         foreach (['{}', '{"value":""}', 'not json', ''] as $body) {
             $this->pointAt($this->server(200, $body));
 
-            $error = $this->failureOf(GitHubActions::create('https://api.workos.com'));
+            $error = $this->failureOf(GitHubActions::create('urn:workos:client:client_123'));
 
             $this->assertStringContainsString('no token', $error->getMessage());
         }
@@ -104,7 +104,7 @@ final class GitHubActionsTest extends TestCase
         $first = $this->server(302, '', ['Location' => $second->url . '/token']);
         $this->pointAt($first);
 
-        $error = $this->failureOf(GitHubActions::create('https://api.workos.com'));
+        $error = $this->failureOf(GitHubActions::create('urn:workos:client:client_123'));
 
         $this->assertStringContainsString('302', $error->getMessage());
         $this->assertCount(1, $first->requests());
@@ -118,7 +118,7 @@ final class GitHubActionsTest extends TestCase
         $server->stop();
         $this->servers = [];
 
-        $error = $this->failureOf(GitHubActions::create('https://api.workos.com'));
+        $error = $this->failureOf(GitHubActions::create('urn:workos:client:client_123'));
 
         $this->assertStringContainsString('could not be reached', $error->getMessage());
         $this->assertStringNotContainsString('gha-request-token', (string) $error);
@@ -137,7 +137,7 @@ final class GitHubActionsTest extends TestCase
 
     public function testTheEnvironmentIsReadOnEveryCall(): void
     {
-        $provider = GitHubActions::create('https://api.workos.com');
+        $provider = GitHubActions::create('urn:workos:client:client_123');
         $this->failureOf($provider);
 
         $this->pointAt($this->server(200, '{"value":"gha-jwt"}'));
@@ -147,7 +147,7 @@ final class GitHubActionsTest extends TestCase
 
     public function testItIsAnIdentityTokenProviderAndRequiresAnAudience(): void
     {
-        $this->assertInstanceOf(IdentityTokenProvider::class, GitHubActions::create('https://api.workos.com'));
+        $this->assertInstanceOf(IdentityTokenProvider::class, GitHubActions::create('urn:workos:client:client_123'));
 
         $this->expectException(\InvalidArgumentException::class);
         GitHubActions::create('');

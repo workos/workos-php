@@ -16,7 +16,7 @@ use WorkOS\WorkloadIdentity\IdentityTokenProvider;
  * (`GetWebIdentityToken`, outbound identity federation).
  *
  *     $credentials = new \WorkOS\WorkloadIdentity\Credentials(
- *         identityTokenProvider: AwsSts::create('https://api.workos.com', 'us-east-1'),
+ *         identityTokenProvider: AwsSts::create('urn:workos:client:client_01EHZNVPK3SFK441A1RGBFSHRT', 'us-east-1'),
  *     );
  *
  * The principal needs `sts:GetWebIdentityToken`, and outbound identity
@@ -43,7 +43,7 @@ final class AwsSts implements IdentityTokenProvider
     }
 
     /**
-     * @param string      $audience The audience to request the token for. It must match the trust rule; the conventional value is `https://api.workos.com`.
+     * @param string      $audience The audience to request the token for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
      * @param string|null $region   The AWS region whose STS endpoint to call. Optional when the AWS SDK can resolve one, from `AWS_REGION` or the shared config file.
      *
      * @throws \InvalidArgumentException when there is no audience or no region.
