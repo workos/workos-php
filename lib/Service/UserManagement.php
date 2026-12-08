@@ -17,6 +17,7 @@ use WorkOS\Resource\EmailVerification;
 use WorkOS\Resource\Invitation;
 use WorkOS\Resource\JwksResponse;
 use WorkOS\Resource\JWTTemplateResponse;
+use WorkOS\Resource\LogoutUri;
 use WorkOS\Resource\MagicAuth;
 use WorkOS\Resource\MagicAuthSendMagicAuthCodeAndReturnResponse;
 use WorkOS\Resource\PasswordReset;
@@ -739,7 +740,7 @@ class UserManagement
      * @return \WorkOS\PaginatedResponse<\WorkOS\Resource\CORSOriginResponse>
      * @throws \WorkOS\Exception\WorkOSException
      */
-    public function listCorsOrigins(
+    public function listCORSOrigins(
         ?string $before = null,
         ?string $after = null,
         ?int $limit = null,
@@ -769,7 +770,7 @@ class UserManagement
      * @return \WorkOS\Resource\CORSOriginResponse
      * @throws \WorkOS\Exception\WorkOSException
      */
-    public function createCorsOrigin(
+    public function createCORSOrigin(
         string $origin,
         ?\WorkOS\RequestOptions $options = null,
     ): \WorkOS\Resource\CORSOriginResponse {
@@ -793,7 +794,7 @@ class UserManagement
      * @return void
      * @throws \WorkOS\Exception\WorkOSException
      */
-    public function deleteCorsOrigin(
+    public function deleteCORSOrigin(
         string $id,
         ?\WorkOS\RequestOptions $options = null,
     ): void {
@@ -1530,6 +1531,82 @@ class UserManagement
     }
 
     /**
+     * List logout URIs
+     *
+     * Lists the logout URIs of the API key's application.
+     * @param string|null $before An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `before="obj_123"` to fetch a new batch of objects before `"obj_123"`.
+     * @param string|null $after An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `after="obj_123"` to fetch a new batch of objects after `"obj_123"`.
+     * @param int|null $limit Upper limit on the number of objects to return, between `1` and `100`. Defaults to 10.
+     * @param \WorkOS\Resource\PaginationOrder $order Order the results by the creation time. Supported values are `"asc"` (ascending), `"desc"` (descending), and `"normal"` (descending with reversed cursor semantics where `before` fetches older records and `after` fetches newer records). Defaults to "desc".
+     * @return \WorkOS\PaginatedResponse<\WorkOS\Resource\LogoutUri>
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function listLogoutUris(
+        ?string $before = null,
+        ?string $after = null,
+        ?int $limit = null,
+        \WorkOS\Resource\PaginationOrder $order = \WorkOS\Resource\PaginationOrder::Desc,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\PaginatedResponse {
+        $query = array_filter([
+            'before' => $before,
+            'after' => $after,
+            'limit' => $limit,
+            'order' => $order->value,
+        ], fn ($v) => $v !== null);
+        return $this->client->requestPage(
+            method: 'GET',
+            path: 'user_management/logout_uris',
+            query: $query,
+            modelClass: LogoutUri::class,
+            options: $options,
+        );
+    }
+
+    /**
+     * Create a logout URI
+     *
+     * Creates a new logout URI for the API key's application. The first logout URI of an application becomes its default.
+     * @param string $uri The logout URI to create.
+     * @return \WorkOS\Resource\LogoutUri
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function createLogoutUris(
+        string $uri,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\LogoutUri {
+        $body = [
+            'uri' => $uri,
+        ];
+        $response = $this->client->request(
+            method: 'POST',
+            path: 'user_management/logout_uris',
+            body: $body,
+            options: $options,
+        );
+        return LogoutUri::fromArray($response);
+    }
+
+    /**
+     * Delete a logout URI
+     *
+     * Deletes a logout URI from the API key's application. If it was the default, the application's oldest remaining logout URI becomes the default.
+     * @param string $id The ID of the logout URI to delete.
+     * @return void
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function deleteLogoutUris(
+        string $id,
+        ?\WorkOS\RequestOptions $options = null,
+    ): void {
+        $this->client->request(
+            method: 'DELETE',
+            path: 'user_management/logout_uris/' . rawurlencode($id),
+            options: $options,
+        );
+    }
+
+    /**
      * Create a Magic Auth code
      *
      * Creates a one-time authentication code that can be sent to the user's email address. The code expires in 10 minutes. To verify the code, [authenticate the user with Magic Auth](https://workos.com/docs/reference/authkit/authentication/magic-auth).
@@ -1642,6 +1719,52 @@ class UserManagement
         $response = $this->client->request(
             method: 'POST',
             path: 'user_management/redirect_uris',
+            body: $body,
+            options: $options,
+        );
+        return RedirectUri::fromArray($response);
+    }
+
+    /**
+     * Get a redirect URI
+     *
+     * Gets a redirect URI of an application.
+     * @param string $id The ID of the redirect URI.
+     * @return \WorkOS\Resource\RedirectUri
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function getRedirectUris(
+        string $id,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\RedirectUri {
+        $response = $this->client->request(
+            method: 'GET',
+            path: 'user_management/redirect_uris/' . rawurlencode($id),
+            options: $options,
+        );
+        return RedirectUri::fromArray($response);
+    }
+
+    /**
+     * Update a redirect URI
+     *
+     * Updates a redirect URI. Setting `default` to `true` makes it the application's default redirect URI in place of the previous one. An application always has one default, so `default` cannot be set to `false` on the current default; set another redirect URI as the default instead.
+     * @param string $id The ID of the redirect URI to update.
+     * @param bool|null $default Whether this is the application's default redirect URI. Setting it to `true` replaces the previous default.
+     * @return \WorkOS\Resource\RedirectUri
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function updateRedirectUris(
+        string $id,
+        ?bool $default = null,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\RedirectUri {
+        $body = array_filter([
+            'default' => $default,
+        ], fn ($v) => $v !== null);
+        $response = $this->client->request(
+            method: 'PATCH',
+            path: 'user_management/redirect_uris/' . rawurlencode($id),
             body: $body,
             options: $options,
         );
