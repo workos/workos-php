@@ -750,17 +750,19 @@ class WorkloadIdentityTest extends TestCase
         $this->client($credentials, [self::organization()])->organizations()->getOrganization('org_01');
         $this->assertSame(['Bearer access-1'], $this->apiAuthorizations());
 
-        // (b) No client ID. The token URL has a default, so the client ID is
-        // the one setting that can be missing.
+        // (b) A token URL that is not https. A token URL that is not set is
+        // the default, so it is not a configuration that fails.
         try {
             new Credentials(
                 identityTokenProvider: $this->provider('assertion-1'),
+                clientId: 'client_wif_test',
+                tokenUrl: 'http://auth.workos.test/oauth2/token',
                 environmentId: 'environment_wif_test',
             );
             $this->fail('Expected WorkloadIdentityException');
         } catch (WorkloadIdentityException $e) {
             $this->assertSame(WorkloadIdentityException::INVALID_CONFIGURATION, $e->errorCode);
-            $this->assertSame('clientId is required (or set WORKOS_CLIENT_ID)', $e->description);
+            $this->assertSame('tokenUrl must be an absolute https URL', $e->description);
         }
 
         // (c) An exchange that fails.
