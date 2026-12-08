@@ -786,6 +786,25 @@ class UserManagement
     }
 
     /**
+     * Delete a CORS origin
+     *
+     * Deletes a CORS origin from the API key's application.
+     * @param string $id The ID of the CORS origin to delete.
+     * @return void
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function deleteCorsOrigin(
+        string $id,
+        ?\WorkOS\RequestOptions $options = null,
+    ): void {
+        $this->client->request(
+            method: 'DELETE',
+            path: 'user_management/cors_origins/' . rawurlencode($id),
+            options: $options,
+        );
+    }
+
+    /**
      * Get an email verification code
      *
      * Get the details of an existing email verification code that can be used to send an email to a user for verification.
@@ -998,6 +1017,28 @@ class UserManagement
         $response = $this->client->request(
             method: 'GET',
             path: 'user_management/users/external_id/' . rawurlencode($externalId),
+            options: $options,
+        );
+        return User::fromArray($response);
+    }
+
+    /**
+     * Get a user by identity
+     *
+     * Get the user that holds an identity, by the identity's provider and its ID in that provider, as returned by [Get user identities](https://workos.com/docs/reference/authkit/identity/list).
+     * @param string $provider The OAuth provider of the identity, the same value you pass as `provider` to [Get authorization URL](https://workos.com/docs/reference/authkit/authentication/get-authorization-url) (case-insensitive).
+     * @param string $idpId The unique ID of the user in the external identity provider.
+     * @return \WorkOS\Resource\User
+     * @throws \WorkOS\Exception\WorkOSException
+     */
+    public function getIdentity(
+        string $provider,
+        string $idpId,
+        ?\WorkOS\RequestOptions $options = null,
+    ): \WorkOS\Resource\User {
+        $response = $this->client->request(
+            method: 'GET',
+            path: 'user_management/users/identities/' . rawurlencode($provider) . '/' . rawurlencode($idpId),
             options: $options,
         );
         return User::fromArray($response);

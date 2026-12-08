@@ -20,6 +20,8 @@ readonly class UserManagementLoginRequest implements \JsonSerializable
          * @var array<\WorkOS\Resource\UserConsentOption>|null
          */
         public ?array $userConsentOptions = null,
+        /** The ID of the organization to bind the authorization to. The user must be an active member of it, and the organization picker is not shown. */
+        public ?string $organizationId = null,
     ) {
     }
 
@@ -29,6 +31,7 @@ readonly class UserManagementLoginRequest implements \JsonSerializable
             externalAuthId: $data['external_auth_id'],
             user: UserObject::fromArray($data['user']),
             userConsentOptions: isset($data['user_consent_options']) ? array_map(fn ($item) => UserConsentOption::fromArray($item), $data['user_consent_options']) : null,
+            organizationId: $data['organization_id'] ?? null,
         );
     }
 
@@ -39,6 +42,7 @@ readonly class UserManagementLoginRequest implements \JsonSerializable
             'user' => $this->user->jsonSerialize(),
         ] + array_filter([
             'user_consent_options' => $this->userConsentOptions !== null ? array_map(fn ($item) => $item->jsonSerialize(), $this->userConsentOptions) : null,
+            'organization_id' => $this->organizationId,
         ], fn ($v) => $v !== null);
     }
 }

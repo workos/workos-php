@@ -11,6 +11,10 @@ declare(strict_types=1);
 
 namespace WorkOS;
 
+use Firebase\JWT\JWK;
+use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
+
 class SessionManager
 {
     /**
@@ -18,10 +22,20 @@ class SessionManager
      * `['keys' => array, 'fetched_at' => int]`. Cache lives for the
      * lifetime of the SessionManager instance and is bypassed when a
      * token's `kid` isn't found, so key rotation still resolves quickly.
+     * A cooldown ({@see JWKS_KID_MISS_COOLDOWN_SECONDS}) limits the rate of
+     * this bypass.
      *
      * @var array<string, array{keys: array, fetched_at: int}>
      */
     private array $jwksCache = [];
+
+    /**
+     * Time of the last JWKS refetch that a `kid` miss started, keyed by
+     * client ID.
+     *
+     * @var array<string, int>
+     */
+    private array $jwksKidMissRefetchedAt = [];
 
     /**
      * JWKS cache TTL in seconds. WorkOS rotates signing keys on the order
@@ -29,6 +43,13 @@ class SessionManager
      * without making session checks dependent on a live JWKS round-trip.
      */
     private const JWKS_CACHE_TTL_SECONDS = 300;
+
+    /**
+     * Minimum number of seconds between two JWKS refetches that a `kid`
+     * miss starts for one client ID. As a result, tokens with an unknown
+     * `kid` cannot cause a JWKS request on each call.
+     */
+    private const JWKS_KID_MISS_COOLDOWN_SECONDS = 30;
 
     public function __construct(
         private readonly HttpClient $client,
@@ -166,9 +187,11 @@ class SessionManager
             ];
         }
 
+        // Each error of the token check gives the same failure. This includes
+        // an error of the JWT library that is not an exception.
         try {
             $decoded = $this->decodeAccessToken($session['access_token'], $clientId, $issuer);
-        } catch (\Exception $e) {
+        } catch (\Throwable) {
             return [
                 'authenticated' => false,
                 'reason' => 'invalid_jwt',
@@ -363,19 +386,77 @@ class SessionManager
     }
 
     /**
-     * Algorithms permitted on the JWS header. WorkOS access tokens are signed
-     * with RS256; no other algorithm is accepted, in particular `none` is
-     * always rejected.
+     * Tell if a `kid` miss can start a JWKS refetch for `$clientId` at this
+     * time. A `true` result starts the cooldown, so the caller must do the
+     * refetch. A refetch that fails also uses the cooldown.
      */
-    private const ALLOWED_JWS_ALGORITHMS = ['RS256'];
+    private function startKidMissRefetch(string $clientId): bool
+    {
+        $now = time();
+        $last = $this->jwksKidMissRefetchedAt[$clientId] ?? null;
+        if ($last !== null) {
+            $elapsed = $now - $last;
+            // A negative value shows that the clock moved back. In that
+            // condition, the cooldown does not apply.
+            if ($elapsed >= 0 && $elapsed < self::JWKS_KID_MISS_COOLDOWN_SECONDS) {
+                return false;
+            }
+        }
+        $this->jwksKidMissRefetchedAt[$clientId] = $now;
+
+        return true;
+    }
+
+    /**
+     * Private members of a JSON Web Key (RFC 7518 sections 6.2.2 and 6.3.2,
+     * RFC 8037 section 2, and `priv` of an AKP key). The JWT library never
+     * gets these members.
+     */
+    private const PRIVATE_JWK_MEMBERS = [
+        'd' => true,
+        'p' => true,
+        'q' => true,
+        'dp' => true,
+        'dq' => true,
+        'qi' => true,
+        'oth' => true,
+        'priv' => true,
+    ];
+
+    /**
+     * Tell if the JWT library can verify `$alg` with a public key.
+     *
+     * This verifier has no list of permitted algorithm names. The table of
+     * the JWT library (firebase/php-jwt) is the support. An algorithm that
+     * the table does not have cannot verify. Thus an unsigned token is not
+     * valid.
+     *
+     * Guard for a library gap: a key of the library has no type. As a
+     * result, the library can use the text of a public key as a MAC secret.
+     * A JWKS has no secret. Thus an algorithm of the MAC family of the
+     * library never verifies.
+     */
+    private static function isPublicKeyAlgorithm(string $alg): bool
+    {
+        $family = JWT::$supported_algs[$alg][0] ?? null;
+
+        return $family !== null && $family !== 'hash_hmac';
+    }
 
     /**
      * Decode and validate an access token JWT.
      *
-     * Verifies the JWS signature against the JWKS published for `$clientId`,
-     * enforces an algorithm allow-list, requires a numeric, unexpired exp
-     * claim, and — when `$issuer` is given — requires the `iss` claim to match
-     * one of the accepted issuers. This is the only path used by
+     * The JWT library (firebase/php-jwt) verifies the JWS signature with a
+     * key of the JWKS published for `$clientId`. This verifier has no list
+     * of permitted algorithm names. WorkOS selects the algorithm when it
+     * publishes a key.
+     * The `alg` member of the key must be equal to the `alg` of the token,
+     * and the library must have that algorithm. A JWKS key needs an `alg`
+     * member, because the library takes the algorithm of a key from that
+     * member. A token for a key with no `alg` member is not valid. The
+     * method also rejects a `crit` header. It requires a numeric exp claim
+     * that is not expired. If `$issuer` is not null, the `iss` claim must be
+     * equal to one of the accepted issuers. This is the only path used by
      * {@see authenticate()}; callers must not bypass it.
      *
      * @param string $accessToken The JWT access token.
@@ -405,9 +486,19 @@ class SessionManager
             throw new \InvalidArgumentException('Invalid JWT header JSON');
         }
 
+        // This check stops an unsigned token, a MAC token, and each
+        // algorithm that the JWT library does not have, before the SDK
+        // requests the JWKS.
         $alg = $header['alg'] ?? null;
-        if (!is_string($alg) || !in_array($alg, self::ALLOWED_JWS_ALGORITHMS, true)) {
+        if (!is_string($alg) || !self::isPublicKeyAlgorithm($alg)) {
             throw new \InvalidArgumentException('Unsupported JWT algorithm');
+        }
+
+        // A `crit` header names extensions that the recipient must understand
+        // (RFC 7515 section 4.1.11). This SDK understands no extension, so a
+        // token with a `crit` header is not valid.
+        if (array_key_exists('crit', $header)) {
+            throw new \InvalidArgumentException('Unsupported JWT crit header');
         }
 
         $payloadJson = self::base64UrlDecode($payloadB64);
@@ -432,23 +523,25 @@ class SessionManager
             throw new \InvalidArgumentException('JWT header missing kid');
         }
 
-        // Try the cached JWKS first; if the `kid` isn't present, force a
-        // refresh once to handle key rotation, then fail if still unknown.
+        // Try the cached JWKS first; if it has no key for the `kid` and the
+        // algorithm, force a refresh once to handle key rotation, then fail
+        // if still unknown. A cooldown limits the rate of this forced refresh.
+        // An entry that the JWT library cannot import is not a key. An entry
+        // that isKeyOfItsAlgorithm() rejects is also not a key. An EC key
+        // or an RSA key that OpenSSL cannot use is such an entry.
         $jwks = $this->getCachedJwks($clientId);
-        $jwk = self::findJwkByKid($jwks, $kid);
-        if ($jwk === null) {
+        $candidates = self::findVerificationJwks($jwks, $kid, $alg);
+        $verified = self::verifySignature($accessToken, $signature, $candidates);
+        if ($verified === null && $this->startKidMissRefetch($clientId)) {
             $jwks = $this->getCachedJwks($clientId, forceRefresh: true);
-            $jwk = self::findJwkByKid($jwks, $kid);
+            $candidates = self::findVerificationJwks($jwks, $kid, $alg);
+            $verified = self::verifySignature($accessToken, $signature, $candidates);
         }
-        if ($jwk === null) {
-            throw new \InvalidArgumentException('No JWKS key matches JWT kid');
+        if ($verified === null) {
+            throw new \InvalidArgumentException('No JWKS key matches JWT kid and algorithm');
         }
 
-        $publicKeyPem = self::jwkToRsaPublicKeyPem($jwk);
-        $signingInput = $headerB64 . '.' . $payloadB64;
-
-        $verified = openssl_verify($signingInput, $signature, $publicKeyPem, OPENSSL_ALGO_SHA256);
-        if ($verified !== 1) {
+        if (!$verified) {
             throw new \InvalidArgumentException('JWT signature verification failed');
         }
 
@@ -514,102 +607,220 @@ class SessionManager
     }
 
     /**
-     * Locate a JWK in the JWKS response by `kid`.
+     * Find the entries of the raw JWKS response that can be the key of a
+     * token with the given `kid` and `alg`.
+     *
+     * An entry is a candidate only if:
+     * - its `kid` is equal to the token `kid`;
+     * - its `alg` member is equal to `$alg`;
+     * - its `use` member is absent or `sig`.
+     *
+     * Each comparison is exact. A member with a null value is an absent
+     * member. An entry with no `alg` member is not a candidate, because the
+     * JWT library takes the algorithm of a key from that member. A symmetric
+     * key (`oct`) is never a candidate. An entry that is not a candidate is
+     * never an error.
      *
      * @param array<string, mixed> $jwks
-     * @return array<string, mixed>|null
+     * @return list<array<string, mixed>>
      */
-    private static function findJwkByKid(array $jwks, string $kid): ?array
+    private static function findVerificationJwks(array $jwks, string $kid, string $alg): array
     {
         $keys = $jwks['keys'] ?? null;
         if (!is_array($keys)) {
-            return null;
+            return [];
         }
+        $candidates = [];
         foreach ($keys as $jwk) {
-            if (is_array($jwk) && ($jwk['kid'] ?? null) === $kid) {
-                return $jwk;
+            if (!is_array($jwk) || ($jwk['kid'] ?? null) !== $kid) {
+                continue;
             }
+            if (($jwk['kty'] ?? null) === 'oct') {
+                continue;
+            }
+            if (($jwk['alg'] ?? null) !== $alg) {
+                continue;
+            }
+            if (isset($jwk['use']) && $jwk['use'] !== 'sig') {
+                continue;
+            }
+            $candidates[] = $jwk;
         }
-        return null;
+
+        return $candidates;
     }
 
     /**
-     * Convert an RSA JWK (`kty=RSA`, base64url `n`/`e`) to a PEM-encoded
-     * public key suitable for {@see openssl_verify()}.
+     * Verify the JWS signature of `$jwt` with the candidate JWKS entries.
      *
-     * @param array<string, mixed> $jwk
+     * The JWT library (firebase/php-jwt) imports one entry, compares the
+     * algorithm of the key with the header algorithm, and verifies the
+     * signature. The SDK does not give an algorithm name to the library.
+     * Usually there is one candidate. If the library cannot verify the token
+     * with an entry, the SDK uses the subsequent candidate. Thus an entry
+     * that the library cannot import does not stop a good key that has the
+     * same `kid`. Each error of the library is a failed verification.
+     *
+     * A candidate is a key only if the library imports it and
+     * {@see isKeyOfItsAlgorithm()} accepts it.
+     *
+     * @param string $signature The decoded signature of `$jwt`.
+     * @param list<array<string, mixed>> $candidates
+     * @return bool|null True if a candidate verifies the signature. False if
+     *   a candidate is a key and no candidate verifies the signature. Null
+     *   if no candidate is a key.
      */
-    private static function jwkToRsaPublicKeyPem(array $jwk): string
+    private static function verifySignature(string $jwt, string $signature, array $candidates): ?bool
     {
-        if (($jwk['kty'] ?? null) !== 'RSA') {
-            throw new \InvalidArgumentException('Unsupported JWK key type');
+        // The library has its own checks of the exp, nbf and iat claims.
+        // Their clock and leeway are static properties that the application
+        // can also set. For the time of the library calls, the values below
+        // stop the comparison of these claims with the clock. Then the SDK
+        // puts the values of the application back. The library still has
+        // two checks that this SDK does not have. The library rejects an
+        // iat or nbf claim that is not a number. It also rejects an nbf
+        // claim that is larger than the largest integer of PHP. It does
+        // the same for an iat claim when the token has no nbf claim. The
+        // library compares these values as floating-point numbers. The
+        // claims checks of this SDK come after this method.
+        $leeway = JWT::$leeway;
+        $timestamp = JWT::$timestamp;
+
+        // Guard for a library gap: for some malformed keys and signatures
+        // the library raises a PHP warning or a deprecation notice. This
+        // handler keeps them away from the application.
+        set_error_handler(static fn (): bool => true);
+        try {
+            JWT::$leeway = PHP_INT_MAX;
+            JWT::$timestamp = 0;
+            $imported = false;
+            foreach ($candidates as $jwk) {
+                try {
+                    $key = JWK::parseKey(array_diff_key($jwk, self::PRIVATE_JWK_MEMBERS));
+                    if ($key === null || !self::isKeyOfItsAlgorithm($key)) {
+                        continue;
+                    }
+                    $imported = true;
+                    if (($jwk['kty'] ?? null) === 'EC' && !self::isEcdsaSignatureOfKey($signature, $key)) {
+                        continue;
+                    }
+                    JWT::decode($jwt, $key);
+
+                    return true;
+                } catch (\Throwable) {
+                    // The library cannot use this entry, or the signature
+                    // is not valid.
+                }
+            }
+
+            return $imported ? false : null;
+        } finally {
+            JWT::$leeway = $leeway;
+            JWT::$timestamp = $timestamp;
+            restore_error_handler();
         }
-        $n = $jwk['n'] ?? null;
-        $e = $jwk['e'] ?? null;
-        if (!is_string($n) || !is_string($e)) {
-            throw new \InvalidArgumentException('Malformed RSA JWK');
-        }
-
-        $modulus = self::base64UrlDecode($n);
-        $exponent = self::base64UrlDecode($e);
-        if ($modulus === false || $exponent === false) {
-            throw new \InvalidArgumentException('Malformed RSA JWK encoding');
-        }
-
-        // Build a DER-encoded SubjectPublicKeyInfo for an RSA public key, then
-        // wrap it as a PEM document. Avoids a hard dependency on a JWT library.
-        $modulusDer = self::derEncodeUnsignedInteger($modulus);
-        $exponentDer = self::derEncodeUnsignedInteger($exponent);
-        $rsaPublicKey = self::derEncodeSequence($modulusDer . $exponentDer);
-        $bitString = self::derEncodeBitString($rsaPublicKey);
-
-        // AlgorithmIdentifier: SEQUENCE { OID 1.2.840.113549.1.1.1, NULL }.
-        $rsaOid = "\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01";
-        $algorithmIdentifier = self::derEncodeSequence($rsaOid . "\x05\x00");
-        $spki = self::derEncodeSequence($algorithmIdentifier . $bitString);
-
-        $pem = "-----BEGIN PUBLIC KEY-----\n"
-            . chunk_split(base64_encode($spki), 64, "\n")
-            . "-----END PUBLIC KEY-----\n";
-
-        return $pem;
     }
 
-    private static function derEncodeLength(int $length): string
+    /**
+     * Tell if the key that the library made from a JWKS entry can be a key
+     * of the algorithm of that entry.
+     *
+     * A key of the library has no type, and the library does not load each
+     * key. Thus the library can use a key with an algorithm that is not for
+     * that key. It can also give a malformed key to the code that verifies.
+     * This method has guards for five such gaps. The guards use the
+     * function family and the hash in the table of the library, and the
+     * key data that OpenSSL gives. Thus they need no algorithm name.
+     *
+     * 1. The library keeps the `x` member of an OKP entry as text. For an
+     *    algorithm of its libsodium family, the library divides that text
+     *    at each line break. It uses the last line that is not empty as
+     *    the key. For a text with many line breaks, this step uses much
+     *    memory. A base64url value has no line break. Thus a text key with
+     *    a line break is not a key of an algorithm that is not of the
+     *    OpenSSL family.
+     * 2. An OKP entry can declare an algorithm of the OpenSSL family. The
+     *    library then gives the text to OpenSSL or to the phpseclib
+     *    package as a key. The OpenSSL functions of PHP read a text that
+     *    starts with `file://` as the path of a key file. The phpseclib
+     *    package reads many forms of text. Thus a text key of the OpenSSL
+     *    family must be a PEM text. The library makes a PEM text for an EC
+     *    entry.
+     * 3. The library does not load the PEM text of an EC entry. For
+     *    example, OpenSSL cannot load that text if the point is not on the
+     *    curve that the entry declares. A key that OpenSSL cannot load is
+     *    not a key.
+     * 4. The library has only a minimum key size for an ECDSA algorithm.
+     *    Thus a key on a larger curve verifies a token of an algorithm
+     *    with a smaller hash. The hash of the algorithm must have the size
+     *    of the curve. The SDK compares the sizes in steps of 64 bits,
+     *    because a curve of 521 bits uses a hash of 512 bits. This check
+     *    cannot find a difference between two curves of the same size.
+     * 5. For its RSASSA-PSS algorithm, the library gives an RSA key to the
+     *    phpseclib package. OpenSSL has limits for the size of the modulus
+     *    and of the public exponent of an RSA key. The package can do the
+     *    calculation with its own code, which has no such limits. A large
+     *    exponent then stops the application for many seconds. Thus an RSA
+     *    key is a key only if OpenSSL can do a public key operation with
+     *    it. The SDK asks OpenSSL for the public key operation of a
+     *    signature check. The input is a block of zero bytes that has the
+     *    size of the modulus. The SDK does not ask for RSA encryption with
+     *    no padding. In FIPS mode, the OpenSSL of some Linux distributions
+     *    refuses that encryption for each key.
+     */
+    private static function isKeyOfItsAlgorithm(Key $key): bool
     {
-        if ($length < 0x80) {
-            return chr($length);
+        [$family, $hash] = JWT::$supported_algs[$key->getAlgorithm()];
+        $material = $key->getKeyMaterial();
+        if ($family !== 'openssl') {
+            return !is_string($material) || !str_contains($material, "\n");
         }
-        $bytes = '';
-        while ($length > 0) {
-            $bytes = chr($length & 0xff) . $bytes;
-            $length >>= 8;
+        if (is_string($material) && !str_starts_with($material, '-----BEGIN ')) {
+            return false;
         }
-        return chr(0x80 | strlen($bytes)) . $bytes;
+        $publicKey = openssl_pkey_get_public($material);
+        $details = $publicKey === false ? false : openssl_pkey_get_details($publicKey);
+        if ($details === false) {
+            return false;
+        }
+        if (isset($details['ec'])) {
+            return intdiv($details['bits'], 64) === intdiv(8 * strlen(hash($hash, '', true)), 64);
+        }
+        if (isset($details['rsa'])) {
+            $block = str_repeat("\x00", strlen($details['rsa']['n']));
+
+            return openssl_public_decrypt($block, $result, $publicKey, OPENSSL_NO_PADDING);
+        }
+
+        return true;
     }
 
-    private static function derEncodeSequence(string $contents): string
+    /**
+     * Tell if `$signature` has the size of an ECDSA signature of the EC key
+     * `$key`.
+     *
+     * Guard for a library gap: the library divides an ECDSA signature into
+     * two parts and removes the zero bytes at the start of each part. Thus
+     * it also accepts a signature that is too long or too short. The JWS
+     * form is r || s, and each part has the size of the curve (RFC 7518
+     * section 3.4).
+     */
+    private static function isEcdsaSignatureOfKey(string $signature, Key $key): bool
     {
-        return "\x30" . self::derEncodeLength(strlen($contents)) . $contents;
+        $bits = self::curveBits($key);
+
+        return $bits !== null && strlen($signature) === 2 * intdiv($bits + 7, 8);
     }
 
-    private static function derEncodeUnsignedInteger(string $bytes): string
+    /**
+     * Give the size in bits of the curve of the EC key `$key`. The result is
+     * null if OpenSSL cannot load the key.
+     */
+    private static function curveBits(Key $key): ?int
     {
-        // Strip leading zero bytes, then re-prepend a single 0x00 if the
-        // high bit of the first byte is set so the value remains positive.
-        $bytes = ltrim($bytes, "\x00");
-        if ($bytes === '') {
-            $bytes = "\x00";
-        } elseif ((ord($bytes[0]) & 0x80) !== 0) {
-            $bytes = "\x00" . $bytes;
-        }
-        return "\x02" . self::derEncodeLength(strlen($bytes)) . $bytes;
-    }
+        $publicKey = openssl_pkey_get_public($key->getKeyMaterial());
+        $details = $publicKey === false ? false : openssl_pkey_get_details($publicKey);
 
-    private static function derEncodeBitString(string $bytes): string
-    {
-        // 0x00 = number of unused bits in the final octet (always zero here).
-        $contents = "\x00" . $bytes;
-        return "\x03" . self::derEncodeLength(strlen($contents)) . $contents;
+        return $details === false ? null : $details['bits'];
     }
 }

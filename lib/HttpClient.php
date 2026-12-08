@@ -227,6 +227,7 @@ class HttpClient
             $response,
             $modelClass,
             function (array $cursorParams) use ($method, $path, $query, $body, $modelClass, $options): PaginatedResponse {
+                unset($query['before'], $query['after']);
                 $nextQuery = array_filter(
                     array_merge($query ?? [], $cursorParams),
                     fn ($value) => $value !== null,
