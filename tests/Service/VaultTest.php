@@ -13,6 +13,22 @@ class VaultTest extends TestCase
 {
     use TestHelper;
 
+    public function testListKeys(): void
+    {
+        $fixture = $this->loadFixture('list_vault_key_summary');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->vault()->listKeys(limit: 1, before: 'test_value', after: 'test_value', search: 'test_value');
+        $this->assertInstanceOf(\WorkOS\PaginatedResponse::class, $result);
+        $request = $this->getLastRequest();
+        $this->assertSame('GET', $request->getMethod());
+        $this->assertStringEndsWith('vault/v1/keys', $request->getUri()->getPath());
+        parse_str($request->getUri()->getQuery(), $query);
+        $this->assertArrayHasKey('limit', $query);
+        $this->assertSame('test_value', $query['before']);
+        $this->assertSame('test_value', $query['after']);
+        $this->assertSame('test_value', $query['search']);
+    }
+
     public function testCreateDataKey(): void
     {
         $fixture = $this->loadFixture('create_data_key_response');
@@ -43,6 +59,18 @@ class VaultTest extends TestCase
         $this->assertSame('test_value', $body['keys']);
     }
 
+    public function testUpdateMetadata(): void
+    {
+        $fixture = $this->loadFixture('vault_key_metadata_response');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->vault()->updateMetadata(keyContext: []);
+        $this->assertInstanceOf(\WorkOS\Resource\VaultKeyMetadataResponse::class, $result);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('PUT', $request->getMethod());
+        $this->assertStringEndsWith('vault/v1/keys/metadata', $request->getUri()->getPath());
+    }
+
     public function testCreateRekey(): void
     {
         $fixture = $this->loadFixture('create_data_key_response');
@@ -57,6 +85,43 @@ class VaultTest extends TestCase
         $this->assertStringEndsWith('vault/v1/keys/rekey', $request->getUri()->getPath());
         $body = json_decode((string) $request->getBody(), true);
         $this->assertSame('test_value', $body['encrypted_keys']);
+    }
+
+    public function testGetKey(): void
+    {
+        $fixture = $this->loadFixture('vault_key');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->vault()->getKey('test_id');
+        $this->assertInstanceOf(\WorkOS\Resource\VaultKey::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['state'], $result->state);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('GET', $request->getMethod());
+        $this->assertStringEndsWith('vault/v1/keys/test_id', $request->getUri()->getPath());
+    }
+
+    public function testUpdateKey(): void
+    {
+        $fixture = $this->loadFixture('update_vault_key_response');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->vault()->updateKey('test_id', rotationPeriod: 1);
+        $this->assertInstanceOf(\WorkOS\Resource\UpdateVaultKeyResponse::class, $result);
+        $this->assertIsArray($result->toArray());
+        $request = $this->getLastRequest();
+        $this->assertSame('PUT', $request->getMethod());
+        $this->assertStringEndsWith('vault/v1/keys/test_id', $request->getUri()->getPath());
+        $body = json_decode((string) $request->getBody(), true);
+        $this->assertSame(1, $body['rotation_period']);
+    }
+
+    public function testDeleteKey(): void
+    {
+        $client = $this->createMockClient([['status' => 204]]);
+        $client->vault()->deleteKey('test_id');
+        $request = $this->getLastRequest();
+        $this->assertSame('DELETE', $request->getMethod());
+        $this->assertStringEndsWith('vault/v1/keys/test_id', $request->getUri()->getPath());
     }
 
     public function testListKv(): void
@@ -175,12 +240,12 @@ class VaultTest extends TestCase
 
     public function testPaginationBoundary(): void
     {
-        $fixture = $this->loadFixture('list_object_summary');
+        $fixture = $this->loadFixture('list_vault_key_summary');
         // Ensure cursors are null (first/last page boundary)
         $fixture['list_metadata']['before'] = null;
         $fixture['list_metadata']['after'] = null;
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->vault()->listKv();
+        $result = $client->vault()->listKeys();
         $this->assertInstanceOf(\WorkOS\PaginatedResponse::class, $result);
         // Verify cursors are null on boundary page
         $this->assertNull($result->listMetadata['before']);
