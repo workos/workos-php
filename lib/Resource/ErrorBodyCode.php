@@ -89,6 +89,7 @@ enum ErrorBodyCode: string
     case IdTokenSignatureAlgorithmNotSupported = 'id_token_signature_algorithm_not_supported';
     case IdpMetadataFetchFailed = 'idp_metadata_fetch_failed';
     case IncompleteSAMLOptions = 'incomplete_saml_options';
+    case InsufficientScope = 'insufficient_scope';
     case InvalidAgentAccessToken = 'invalid_agent_access_token';
     case InvalidCertificate = 'invalid_certificate';
     case InvalidClaim = 'invalid_claim';
