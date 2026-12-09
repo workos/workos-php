@@ -24,7 +24,7 @@ readonly class RadarDetection implements \JsonSerializable
         /** The challenge Radar issued, if the verdict is `challenge`. */
         public ?RadarDetectionChallengeType $challengeType,
         /** Why Radar fired. `null` for detections recorded before evidence was captured. */
-        public ?RadarDetectionEvidence $evidence,
+        public BotDetection|BruteForceAttack|DomainProtections|ImpossibleTravel|RepeatSignUp|StaleAccount|UnrecognizedDevice|RadarDetectionEvidenceRestriction|RadarDetectionEvidence|null $evidence,
         /** The IP address of the attempt. */
         public string $ipAddress,
         /** Where the IP address is located. */
@@ -55,7 +55,9 @@ readonly class RadarDetection implements \JsonSerializable
             control: RadarDetectionControl::from($data['control']),
             verdict: RadarDetectionVerdict::from($data['verdict']),
             challengeType: isset($data['challenge_type']) ? RadarDetectionChallengeType::from($data['challenge_type']) : null,
-            evidence: isset($data['evidence']) ? RadarDetectionEvidence::fromArray($data['evidence']) : null,
+            evidence: isset($data['evidence']) ? match ($data['evidence']['control'] ?? null) {
+                'bot_detection' => BotDetection::fromArray($data['evidence']), 'brute_force_attack' => BruteForceAttack::fromArray($data['evidence']), 'domain_protections' => DomainProtections::fromArray($data['evidence']), 'impossible_travel' => ImpossibleTravel::fromArray($data['evidence']), 'repeat_sign_up' => RepeatSignUp::fromArray($data['evidence']), 'stale_account' => StaleAccount::fromArray($data['evidence']), 'unrecognized_device' => UnrecognizedDevice::fromArray($data['evidence']), 'restriction' => RadarDetectionEvidenceRestriction::fromArray($data['evidence']), default => RadarDetectionEvidence::fromArray($data['evidence'])
+            } : null,
             ipAddress: $data['ip_address'],
             location: RadarDetectionLocation::fromArray($data['location']),
             userAgent: $data['user_agent'],

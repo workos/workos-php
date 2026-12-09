@@ -11,5 +11,9 @@
     "entry": "example.com"
   },
   "control": "repeat_sign_up",
-  "details": {}
+  "details": {
+    "matched_on": "email",
+    "prior_sign_ups": 8,
+    "window_days": 60
+  }
 }
