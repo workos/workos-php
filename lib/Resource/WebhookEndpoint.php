@@ -17,8 +17,8 @@ readonly class WebhookEndpoint implements \JsonSerializable
         public string $id,
         /** The URL to which webhooks are sent. */
         public string $endpointUrl,
-        /** The secret used to sign webhook payloads. */
-        public string $secret,
+        /** The secret used to sign webhook payloads. A scoped API key receives it only in the response that creates the endpoint. */
+        public ?string $secret,
         /** Whether the Webhook Endpoint is enabled or disabled. */
         public WebhookEndpointStatus $status,
         /**
@@ -39,11 +39,11 @@ readonly class WebhookEndpoint implements \JsonSerializable
             object: $data['object'] ?? 'webhook_endpoint',
             id: $data['id'],
             endpointUrl: $data['endpoint_url'],
-            secret: $data['secret'],
             status: WebhookEndpointStatus::from($data['status']),
             events: $data['events'],
             createdAt: new \DateTimeImmutable($data['created_at']),
             updatedAt: new \DateTimeImmutable($data['updated_at']),
+            secret: $data['secret'] ?? null,
         );
     }
 
@@ -53,11 +53,12 @@ readonly class WebhookEndpoint implements \JsonSerializable
             'object' => $this->object,
             'id' => $this->id,
             'endpoint_url' => $this->endpointUrl,
-            'secret' => $this->secret,
             'status' => $this->status->value,
             'events' => $this->events,
             'created_at' => \WorkOS\Internal\DateTimeFormat::iso8601($this->createdAt),
             'updated_at' => \WorkOS\Internal\DateTimeFormat::iso8601($this->updatedAt),
-        ];
+        ] + array_filter([
+            'secret' => $this->secret,
+        ], fn ($v) => $v !== null);
     }
 }
