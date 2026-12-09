@@ -23,14 +23,18 @@ readonly class VaultKeyMetadataResponse implements \JsonSerializable
     public static function fromArray(array $data): self
     {
         return new self(
-            additionalProperties: $data['additionalProperties'] ?? null,
+            additionalProperties: array_map(
+                fn ($value) => VaultKey::fromArray($value),
+                $data,
+            ),
         );
     }
 
     public function toArray(): array
     {
-        return array_filter([
-            'additionalProperties' => $this->additionalProperties,
-        ], fn ($v) => $v !== null);
+        return array_map(
+            fn ($value) => $value->jsonSerialize(),
+            $this->additionalProperties ?? [],
+        );
     }
 }

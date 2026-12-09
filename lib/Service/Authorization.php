@@ -737,7 +737,7 @@ class Authorization
      * @param string $organizationId The ID of the organization.
      * @param string $slug The slug of the role.
      * @param string $permissionSlug The slug of the permission to remove.
-     * @return void
+     * @return \WorkOS\Resource\Role
      * @throws \WorkOS\Exception\WorkOSException
      */
     public function removeOrganizationRolePermission(
@@ -745,12 +745,13 @@ class Authorization
         string $slug,
         string $permissionSlug,
         ?\WorkOS\RequestOptions $options = null,
-    ): void {
-        $this->client->request(
+    ): \WorkOS\Resource\Role {
+        $response = $this->client->request(
             method: 'DELETE',
             path: 'authorization/organizations/' . rawurlencode($organizationId) . '/roles/' . rawurlencode($slug) . '/permissions/' . rawurlencode($permissionSlug),
             options: $options,
         );
+        return Role::fromArray($response);
     }
 
     /**

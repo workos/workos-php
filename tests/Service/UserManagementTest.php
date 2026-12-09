@@ -606,7 +606,7 @@ class UserManagementTest extends TestCase
     public function testDeleteLogoutUris(): void
     {
         $client = $this->createMockClient([['status' => 204]]);
-        $client->userManagement()->deleteLogoutUris('test_id');
+        $client->userManagement()->deleteLogoutUris(id: 'test_id');
         $request = $this->getLastRequest();
         $this->assertSame('DELETE', $request->getMethod());
         $this->assertStringEndsWith('user_management/logout_uris/test_id', $request->getUri()->getPath());
@@ -678,7 +678,7 @@ class UserManagementTest extends TestCase
     {
         $fixture = $this->loadFixture('redirect_uri');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->userManagement()->getRedirectUris('test_id');
+        $result = $client->userManagement()->getRedirectUris(id: 'test_id');
         $this->assertInstanceOf(\WorkOS\Resource\RedirectUri::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['uri'], $result->uri);
@@ -692,7 +692,7 @@ class UserManagementTest extends TestCase
     {
         $fixture = $this->loadFixture('redirect_uri');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->userManagement()->updateRedirectUris('test_id');
+        $result = $client->userManagement()->updateRedirectUris(id: 'test_id');
         $this->assertInstanceOf(\WorkOS\Resource\RedirectUri::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['uri'], $result->uri);

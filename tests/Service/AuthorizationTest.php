@@ -323,8 +323,13 @@ class AuthorizationTest extends TestCase
 
     public function testRemoveOrganizationRolePermission(): void
     {
-        $client = $this->createMockClient([['status' => 204]]);
-        $client->authorization()->removeOrganizationRolePermission(organizationId: 'test_organizationId', slug: 'test_slug', permissionSlug: 'test_permissionSlug');
+        $fixture = $this->loadFixture('role');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->authorization()->removeOrganizationRolePermission(organizationId: 'test_organizationId', slug: 'test_slug', permissionSlug: 'test_permissionSlug');
+        $this->assertInstanceOf(\WorkOS\Resource\Role::class, $result);
+        $this->assertSame($fixture['id'], $result->id);
+        $this->assertSame($fixture['slug'], $result->slug);
+        $this->assertIsArray($result->toArray());
         $request = $this->getLastRequest();
         $this->assertSame('DELETE', $request->getMethod());
         $this->assertStringEndsWith('authorization/organizations/test_organizationId/roles/test_slug/permissions/test_permissionSlug', $request->getUri()->getPath());
