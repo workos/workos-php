@@ -8,6 +8,8 @@ namespace WorkOS\Service;
 
 use WorkOS\Resource\CreateDataKeyResponse;
 use WorkOS\Resource\DecryptResponse;
+use WorkOS\Resource\DeleteObjectResponse;
+use WorkOS\Resource\DeleteVaultKeyResponse;
 use WorkOS\Resource\ObjectMetadata;
 use WorkOS\Resource\ObjectSummary;
 use WorkOS\Resource\ObjectWithoutValue;
@@ -208,18 +210,19 @@ class Vault
      *
      * Schedule a key managed by WorkOS Vault for deletion. The key stops working as soon as the deletion is scheduled, so it can no longer create or decrypt data keys. Its key material is destroyed after a waiting period of at least 7 days, on the `scheduled_deletion` date in the response. The key counts toward the environment's unique key limit until it is destroyed. Deleting a key that is already scheduled for deletion returns its existing deletion date. A scheduled deletion can't be canceled through the API.
      * @param string $id Unique identifier of the key.
-     * @return void
+     * @return \WorkOS\Resource\DeleteVaultKeyResponse
      * @throws \WorkOS\Exception\WorkOSException
      */
     public function deleteKey(
         string $id,
         ?\WorkOS\RequestOptions $options = null,
-    ): void {
-        $this->client->request(
+    ): \WorkOS\Resource\DeleteVaultKeyResponse {
+        $response = $this->client->request(
             method: 'DELETE',
             path: 'vault/v1/keys/' . rawurlencode($id),
             options: $options,
         );
+        return DeleteVaultKeyResponse::fromArray($response);
     }
 
     /**
@@ -366,23 +369,24 @@ class Vault
      * Delete an encrypted object.
      * @param string $id Unique identifier of the object.
      * @param string|null $versionCheck Expected current version for optimistic locking.
-     * @return void
+     * @return \WorkOS\Resource\DeleteObjectResponse
      * @throws \WorkOS\Exception\WorkOSException
      */
     public function deleteKv(
         string $id,
         ?string $versionCheck = null,
         ?\WorkOS\RequestOptions $options = null,
-    ): void {
+    ): \WorkOS\Resource\DeleteObjectResponse {
         $query = array_filter([
             'version_check' => $versionCheck,
         ], fn ($v) => $v !== null);
-        $this->client->request(
+        $response = $this->client->request(
             method: 'DELETE',
             path: 'vault/v1/kv/' . rawurlencode($id),
             query: $query,
             options: $options,
         );
+        return DeleteObjectResponse::fromArray($response);
     }
 
     /**

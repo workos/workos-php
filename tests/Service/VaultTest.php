@@ -66,6 +66,11 @@ class VaultTest extends TestCase
         $result = $client->vault()->updateMetadata(keyContext: []);
         $this->assertInstanceOf(\WorkOS\Resource\VaultKeyMetadataResponse::class, $result);
         $this->assertIsArray($result->toArray());
+        $this->assertSame(['key'], array_keys($result->additionalProperties));
+        $this->assertInstanceOf(\WorkOS\Resource\VaultKey::class, $result->additionalProperties['key']);
+        $this->assertArrayHasKey('key', $result->toArray());
+        $this->assertArrayNotHasKey('additionalProperties', $result->toArray());
+        $this->assertEquals($result->additionalProperties, \WorkOS\Resource\VaultKeyMetadataResponse::fromArray(json_decode(json_encode($result), true))->additionalProperties);
         $request = $this->getLastRequest();
         $this->assertSame('PUT', $request->getMethod());
         $this->assertStringEndsWith('vault/v1/keys/metadata', $request->getUri()->getPath());
@@ -91,7 +96,7 @@ class VaultTest extends TestCase
     {
         $fixture = $this->loadFixture('vault_key');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->vault()->getKey('test_id');
+        $result = $client->vault()->getKey(id: 'test_id');
         $this->assertInstanceOf(\WorkOS\Resource\VaultKey::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['state'], $result->state);
@@ -105,7 +110,7 @@ class VaultTest extends TestCase
     {
         $fixture = $this->loadFixture('update_vault_key_response');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->vault()->updateKey('test_id', rotationPeriod: 1);
+        $result = $client->vault()->updateKey(id: 'test_id', rotationPeriod: 1);
         $this->assertInstanceOf(\WorkOS\Resource\UpdateVaultKeyResponse::class, $result);
         $this->assertIsArray($result->toArray());
         $request = $this->getLastRequest();
@@ -117,8 +122,11 @@ class VaultTest extends TestCase
 
     public function testDeleteKey(): void
     {
-        $client = $this->createMockClient([['status' => 204]]);
-        $client->vault()->deleteKey('test_id');
+        $fixture = $this->loadFixture('delete_vault_key_response');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->vault()->deleteKey(id: 'test_id');
+        $this->assertInstanceOf(\WorkOS\Resource\DeleteVaultKeyResponse::class, $result);
+        $this->assertIsArray($result->toArray());
         $request = $this->getLastRequest();
         $this->assertSame('DELETE', $request->getMethod());
         $this->assertStringEndsWith('vault/v1/keys/test_id', $request->getUri()->getPath());
@@ -205,8 +213,12 @@ class VaultTest extends TestCase
 
     public function testDeleteKv(): void
     {
-        $client = $this->createMockClient([['status' => 204]]);
-        $client->vault()->deleteKv(id: 'test_id');
+        $fixture = $this->loadFixture('delete_object_response');
+        $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
+        $result = $client->vault()->deleteKv(id: 'test_id');
+        $this->assertInstanceOf(\WorkOS\Resource\DeleteObjectResponse::class, $result);
+        $this->assertSame($fixture['name'], $result->name);
+        $this->assertIsArray($result->toArray());
         $request = $this->getLastRequest();
         $this->assertSame('DELETE', $request->getMethod());
         $this->assertStringEndsWith('vault/v1/kv/test_id', $request->getUri()->getPath());

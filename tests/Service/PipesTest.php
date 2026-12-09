@@ -17,7 +17,7 @@ class PipesTest extends TestCase
     {
         $fixture = $this->loadFixture('data_integration_configuration_list_response');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->pipes()->listOrganizationDataIntegrationConfigurations('test_organizationId');
+        $result = $client->pipes()->listOrganizationDataIntegrationConfigurations(organizationId: 'test_organizationId');
         $this->assertInstanceOf(\WorkOS\Resource\DataIntegrationConfigurationListResponse::class, $result);
         $this->assertIsArray($result->toArray());
         $request = $this->getLastRequest();
@@ -29,7 +29,7 @@ class PipesTest extends TestCase
     {
         $fixture = $this->loadFixture('data_integration_configuration_response');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->pipes()->updateOrganizationDataIntegrationConfiguration('test_organizationId', 'test_slug');
+        $result = $client->pipes()->updateOrganizationDataIntegrationConfiguration(organizationId: 'test_organizationId', slug: 'test_slug');
         $this->assertInstanceOf(\WorkOS\Resource\DataIntegrationConfigurationResponse::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['organization_id'], $result->organizationId);

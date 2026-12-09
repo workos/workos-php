@@ -49,7 +49,7 @@ class ProtectedResourcesTest extends TestCase
     {
         $fixture = $this->loadFixture('protected_resource');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->protectedResources()->getProtectedResource('test_id');
+        $result = $client->protectedResources()->getProtectedResource(id: 'test_id');
         $this->assertInstanceOf(\WorkOS\Resource\ProtectedResource::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['name'], $result->name);
@@ -63,7 +63,7 @@ class ProtectedResourcesTest extends TestCase
     {
         $fixture = $this->loadFixture('protected_resource');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->protectedResources()->updateProtectedResource('test_id', name: 'test_value');
+        $result = $client->protectedResources()->updateProtectedResource(id: 'test_id', name: 'test_value');
         $this->assertInstanceOf(\WorkOS\Resource\ProtectedResource::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['name'], $result->name);
@@ -78,7 +78,7 @@ class ProtectedResourcesTest extends TestCase
     public function testDeleteProtectedResource(): void
     {
         $client = $this->createMockClient([['status' => 204]]);
-        $client->protectedResources()->deleteProtectedResource('test_id');
+        $client->protectedResources()->deleteProtectedResource(id: 'test_id');
         $request = $this->getLastRequest();
         $this->assertSame('DELETE', $request->getMethod());
         $this->assertStringEndsWith('protected_resources/test_id', $request->getUri()->getPath());
@@ -87,7 +87,7 @@ class ProtectedResourcesTest extends TestCase
     public function testUpdateProtectedResourceAgentBlueprint(): void
     {
         $client = $this->createMockClient([['status' => 200, 'body' => []]]);
-        $client->protectedResources()->updateProtectedResourceAgentBlueprint('test_id', 'test_agent_blueprint_id');
+        $client->protectedResources()->updateProtectedResourceAgentBlueprint(id: 'test_id', agentBlueprintId: 'test_agent_blueprint_id');
         $request = $this->getLastRequest();
         $this->assertSame('PUT', $request->getMethod());
         $this->assertStringEndsWith('protected_resources/test_id/agent_blueprints/test_agent_blueprint_id', $request->getUri()->getPath());
@@ -96,7 +96,7 @@ class ProtectedResourcesTest extends TestCase
     public function testDeleteProtectedResourceAgentBlueprint(): void
     {
         $client = $this->createMockClient([['status' => 204]]);
-        $client->protectedResources()->deleteProtectedResourceAgentBlueprint('test_id', 'test_agent_blueprint_id');
+        $client->protectedResources()->deleteProtectedResourceAgentBlueprint(id: 'test_id', agentBlueprintId: 'test_agent_blueprint_id');
         $request = $this->getLastRequest();
         $this->assertSame('DELETE', $request->getMethod());
         $this->assertStringEndsWith('protected_resources/test_id/agent_blueprints/test_agent_blueprint_id', $request->getUri()->getPath());
@@ -106,7 +106,7 @@ class ProtectedResourcesTest extends TestCase
     {
         $fixture = $this->loadFixture('list_authkit_oauth_resource');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->protectedResources()->listProtectedResourceIndicators('test_id', before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal);
+        $result = $client->protectedResources()->listProtectedResourceIndicators(id: 'test_id', before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal);
         $this->assertInstanceOf(\WorkOS\PaginatedResponse::class, $result);
         $request = $this->getLastRequest();
         $this->assertSame('GET', $request->getMethod());
@@ -121,7 +121,7 @@ class ProtectedResourcesTest extends TestCase
     public function testUpdateProtectedResourceIndicator(): void
     {
         $client = $this->createMockClient([['status' => 200, 'body' => []]]);
-        $client->protectedResources()->updateProtectedResourceIndicator('test_id', 'test_indicator_id');
+        $client->protectedResources()->updateProtectedResourceIndicator(id: 'test_id', indicatorId: 'test_indicator_id');
         $request = $this->getLastRequest();
         $this->assertSame('PUT', $request->getMethod());
         $this->assertStringEndsWith('protected_resources/test_id/indicators/test_indicator_id', $request->getUri()->getPath());
@@ -130,7 +130,7 @@ class ProtectedResourcesTest extends TestCase
     public function testDeleteProtectedResourceIndicator(): void
     {
         $client = $this->createMockClient([['status' => 204]]);
-        $client->protectedResources()->deleteProtectedResourceIndicator('test_id', 'test_indicator_id');
+        $client->protectedResources()->deleteProtectedResourceIndicator(id: 'test_id', indicatorId: 'test_indicator_id');
         $request = $this->getLastRequest();
         $this->assertSame('DELETE', $request->getMethod());
         $this->assertStringEndsWith('protected_resources/test_id/indicators/test_indicator_id', $request->getUri()->getPath());
@@ -140,7 +140,7 @@ class ProtectedResourcesTest extends TestCase
     {
         $fixture = $this->loadFixture('list_protected_resource_permission');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->protectedResources()->listProtectedResourcePermissions('test_id', before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal);
+        $result = $client->protectedResources()->listProtectedResourcePermissions(id: 'test_id', before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal);
         $this->assertInstanceOf(\WorkOS\PaginatedResponse::class, $result);
         $request = $this->getLastRequest();
         $this->assertSame('GET', $request->getMethod());
@@ -155,7 +155,7 @@ class ProtectedResourcesTest extends TestCase
     public function testCreateProtectedResourcePermission(): void
     {
         $client = $this->createMockClient([['status' => 200, 'body' => []]]);
-        $client->protectedResources()->createProtectedResourcePermission('test_id', permissions: []);
+        $client->protectedResources()->createProtectedResourcePermission(id: 'test_id', permissions: []);
         $request = $this->getLastRequest();
         $this->assertSame('POST', $request->getMethod());
         $this->assertStringEndsWith('protected_resources/test_id/permissions', $request->getUri()->getPath());
@@ -164,7 +164,7 @@ class ProtectedResourcesTest extends TestCase
     public function testUpdateProtectedResourcePermission(): void
     {
         $client = $this->createMockClient([['status' => 200, 'body' => []]]);
-        $client->protectedResources()->updateProtectedResourcePermission('test_id', 'test_permission_slug', kind: \WorkOS\Resource\ProtectedResourcePermissionKind::Static);
+        $client->protectedResources()->updateProtectedResourcePermission(id: 'test_id', permissionSlug: 'test_permission_slug', kind: \WorkOS\Resource\ProtectedResourcePermissionKind::Static);
         $request = $this->getLastRequest();
         $this->assertSame('PUT', $request->getMethod());
         $this->assertStringEndsWith('protected_resources/test_id/permissions/test_permission_slug', $request->getUri()->getPath());
@@ -173,7 +173,7 @@ class ProtectedResourcesTest extends TestCase
     public function testDeleteProtectedResourcePermission(): void
     {
         $client = $this->createMockClient([['status' => 204]]);
-        $client->protectedResources()->deleteProtectedResourcePermission('test_id', 'test_permission_slug');
+        $client->protectedResources()->deleteProtectedResourcePermission(id: 'test_id', permissionSlug: 'test_permission_slug');
         $request = $this->getLastRequest();
         $this->assertSame('DELETE', $request->getMethod());
         $this->assertStringEndsWith('protected_resources/test_id/permissions/test_permission_slug', $request->getUri()->getPath());
