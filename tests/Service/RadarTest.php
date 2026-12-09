@@ -47,6 +47,9 @@ class RadarTest extends TestCase
         $this->assertInstanceOf(\WorkOS\Resource\RadarDetection::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['attempt_id'], $result->attemptId);
+        $this->assertInstanceOf(\WorkOS\Resource\BotDetection::class, $result->evidence);
+        $roundTrip = \WorkOS\Resource\RadarDetection::fromArray(json_decode(json_encode($result), true));
+        $this->assertEquals($result->evidence, $roundTrip->evidence);
         $this->assertIsArray($result->toArray());
         $request = $this->getLastRequest();
         $this->assertSame('GET', $request->getMethod());

@@ -16,7 +16,7 @@ readonly class RepeatSignUp implements \JsonSerializable
         /** The control the evidence is for. Always the same as the detection's `control`. */
         public string $control,
         /** Facts specific to the control. See the [Radar detection object](https://workos.com/docs/reference/radar/detections#evidence-details) for the fields each control reports. */
-        public RadarDetectionRepeatSignUpDetails $details,
+        public RadarDetectionRepeatSignUpDetailsEmail|NormalizedEmail|RadarDetectionRepeatSignUpDetails $details,
         /** The allowlist that overrode the verdict. Only present when an allowlist allowed the attempt. */
         public ?RadarDetectionAllowedBy $allowedBy = null,
     ) {
@@ -27,7 +27,9 @@ readonly class RepeatSignUp implements \JsonSerializable
         return new self(
             summary: $data['summary'],
             control: $data['control'] ?? 'repeat_sign_up',
-            details: RadarDetectionRepeatSignUpDetails::fromArray($data['details']),
+            details: match ($data['details']['matched_on'] ?? null) {
+                'email' => RadarDetectionRepeatSignUpDetailsEmail::fromArray($data['details']), 'normalized_email' => NormalizedEmail::fromArray($data['details']), default => RadarDetectionRepeatSignUpDetails::fromArray($data['details'])
+            },
             allowedBy: isset($data['allowed_by']) ? RadarDetectionAllowedBy::fromArray($data['allowed_by']) : null,
         );
     }

@@ -49,7 +49,7 @@ class UserManagement
      * Get JWKS
      *
      * Returns the JSON Web Key Set (JWKS) containing the public keys used for verifying access tokens.
-     * @param string $clientId Identifies the application making the request to the WorkOS server. You can obtain your client ID from the [API Keys](https://dashboard.workos.com/api-keys) page in the dashboard.
+     * @param string $clientId Identifies the application making the request to the WorkOS server. You can find your client ID on the [Applications](https://dashboard.workos.com/applications) page in the dashboard.
      * @return \WorkOS\Resource\JwksResponse
      * @throws \WorkOS\Exception\WorkOSException
      */

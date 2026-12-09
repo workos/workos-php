@@ -16,7 +16,7 @@ readonly class RadarDetectionEvidenceRestriction implements \JsonSerializable
         /** The control the evidence is for. Always the same as the detection's `control`. */
         public string $control,
         /** Facts specific to the control. See the [Radar detection object](https://workos.com/docs/reference/radar/detections#evidence-details) for the fields each control reports. */
-        public RadarDetectionRestrictionDetails $details,
+        public RadarDetectionRestrictionDetailsList|BlockedTld|SignUp|SmsSignIn|RadarDetectionRestrictionDetails $details,
         /** The allowlist that overrode the verdict. Only present when an allowlist allowed the attempt. */
         public ?RadarDetectionAllowedBy $allowedBy = null,
     ) {
@@ -27,7 +27,9 @@ readonly class RadarDetectionEvidenceRestriction implements \JsonSerializable
         return new self(
             summary: $data['summary'],
             control: $data['control'] ?? 'restriction',
-            details: RadarDetectionRestrictionDetails::fromArray($data['details']),
+            details: match ($data['details']['type'] ?? null) {
+                'list' => RadarDetectionRestrictionDetailsList::fromArray($data['details']), 'blocked_tld' => BlockedTld::fromArray($data['details']), 'sign_up' => SignUp::fromArray($data['details']), 'sms_sign_in' => SmsSignIn::fromArray($data['details']), default => RadarDetectionRestrictionDetails::fromArray($data['details'])
+            },
             allowedBy: isset($data['allowed_by']) ? RadarDetectionAllowedBy::fromArray($data['allowed_by']) : null,
         );
     }
