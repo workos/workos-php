@@ -1,0 +1,48 @@
+# WorkOS workload identity for PHP: GCP
+
+An identity token provider for [workos-php](https://github.com/workos/workos-php) that lets a workload running on GCP authenticate to WorkOS without a stored API key.
+
+## Installation
+
+```
+composer require workos/workos-php-workload-identity-gcp
+```
+
+## Usage
+
+Build credentials from the provider, and the client from the credentials:
+
+```php
+use WorkOS\WorkloadIdentity\Client;
+use WorkOS\WorkloadIdentity\Credentials;
+use WorkOS\WorkloadIdentity\Gcp\GcpMetadata;
+
+$credentials = new Credentials(
+    identityTokenProvider: GcpMetadata::create(),
+    clientId: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
+);
+
+$workos = Client::create($credentials);
+```
+
+`GcpMetadata::create()` takes no argument. The credentials pass the provider the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
+
+`Credentials` reads the client ID from `WORKOS_CLIENT_ID` when it is not passed. That is the only environment variable it reads. The token URL defaults to `https://signin.workos.com/oauth2/token`. See [Workload identity](https://github.com/workos/workos-php#workload-identity) in the SDK's README for every setting.
+
+## How it works
+
+On each call the provider asks the GCP metadata server for an identity token for the workload's default service account, with the audience that the credentials pass. It works wherever the metadata server is reachable: Compute Engine, GKE, Cloud Run, Cloud Functions and App Engine. It keeps no cache and does not retry; the SDK calls it again for every exchange attempt.
+
+## Development
+
+This package is developed in the [workos-php](https://github.com/workos/workos-php) repository, in `packages/workload-identity-gcp`. The `workos/workos-php-workload-identity-gcp` repository is a read-only copy for Packagist, updated on each release. Open issues and pull requests against `workos-php`.
+
+In `workos-php`, from the package's directory:
+
+```
+composer install
+composer typecheck
+composer test
+```
+
+`./script/ci` at the root of `workos-php` checks the SDK and every package.
