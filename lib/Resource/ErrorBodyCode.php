@@ -44,6 +44,7 @@ enum ErrorBodyCode: string
     case ConnectionTypeOrOptionsRequired = 'connection_type_or_options_required';
     case DailyQuotaExceeded = 'daily_quota_exceeded';
     case DefaultRedirectUriRequired = 'default_redirect_uri_required';
+    case DeprecatedEvents = 'deprecated_events';
     case DirectorySyncDisabled = 'directory_sync_disabled';
     case DirectorySyncInProgress = 'directory_sync_in_progress';
     case DirectorySyncRateLimited = 'directory_sync_rate_limited';
