@@ -141,6 +141,11 @@ WorkOS accepts an identity token for one exchange. A long-running process exchan
 
 For our SDKs WorkOS follows a Semantic Versioning ([SemVer](https://semver.org/)) process where all releases will have a version X.Y.Z (like 1.0.0) pattern wherein Z would be a bug fix (e.g., 1.0.1), Y would be a minor release (1.1.0) and X would be a major release (2.0.0). We permit any breaking changes to only be released in major versions and strongly recommend reading changelogs before making any major version upgrades.
 
+A migration guide shows how to update your code for a major version:
+
+- [Version 10](docs/V10_MIGRATION_GUIDE.md)
+- [Version 5](docs/V5_MIGRATION_GUIDE.md)
+
 ## Beta Releases
 
 WorkOS has features in Beta that can be accessed via Beta releases. We would love for you to try these
