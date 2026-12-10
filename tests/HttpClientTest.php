@@ -494,6 +494,56 @@ class HttpClientTest extends TestCase
         }
     }
 
+    public function testRetryAfterDelayIsCappedAtSixtySeconds(): void
+    {
+        $this->assertSame(30_000_000, HttpClient::retryDelayMicroseconds(0, '30'));
+        $this->assertSame(60_000_000, HttpClient::retryDelayMicroseconds(0, '60'));
+        $this->assertSame(60_000_000, HttpClient::retryDelayMicroseconds(0, '3600'));
+        $this->assertSame(
+            60_000_000,
+            HttpClient::retryDelayMicroseconds(0, gmdate('D, d M Y H:i:s \\G\\M\\T', time() + 86400)),
+        );
+    }
+
+    public function testRetryAfterDelayIsAnIntForAVeryLargeValue(): void
+    {
+        // Without the cap, the conversion to microseconds gives a float, and
+        // the int return type throws a TypeError.
+        $this->assertSame(60_000_000, HttpClient::retryDelayMicroseconds(0, '99999999999999'));
+    }
+
+    public function testEmptyRetryAfterUsesBackoff(): void
+    {
+        // Attempt 0: one second, plus jitter of no more than 10 percent.
+        $delay = HttpClient::retryDelayMicroseconds(0, '');
+
+        $this->assertGreaterThanOrEqual(1_000_000, $delay);
+        $this->assertLessThanOrEqual(1_100_000, $delay);
+    }
+
+    public function testRateLimitExceptionReportsRetryAfterAboveTheSleepCap(): void
+    {
+        $mock = new MockHandler([
+            new Response(429, ['Retry-After' => '3600']),
+        ]);
+
+        $client = new HttpClient(
+            apiKey: 'test_key',
+            clientId: null,
+            baseUrl: 'https://api.workos.com',
+            timeout: 10,
+            maxRetries: 0,
+            handler: HandlerStack::create($mock),
+        );
+
+        try {
+            $client->request('GET', '/test');
+            $this->fail('Expected RateLimitExceededException');
+        } catch (RateLimitExceededException $e) {
+            $this->assertSame(3600, $e->retryAfter);
+        }
+    }
+
     public function testEachPostGetsOneGeneratedIdempotencyKeyReusedOnItsRetries(): void
     {
         $mock = new MockHandler([
