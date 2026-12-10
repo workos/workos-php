@@ -140,23 +140,26 @@ In 10.0.0, four acronyms have capital letters in some generated names.
 
 | Text in 9.7.0 | Text in 10.0.0 | Names with the change |
 | --- | --- | --- |
-| `Oidc` | `OIDC` | 23 enum cases |
-| `Mfa` | `MFA` | 3 enum cases |
-| `Ip` | `IP` | 2 enum cases |
+| `Oidc` | `OIDC` | 30 enum cases |
+| `Mfa` | `MFA` | 4 enum cases |
+| `Ip` | `IP` | 3 enum cases |
 | `Pkce` | `PKCE` | 3 properties, 1 method parameter and 1 class |
 
 ### Enum cases
 
-The names of 28 enum cases change in six enums. The appendix lists each one.
+The names of 37 enum cases change in nine enums. The appendix lists each one.
 
 | Enum | Cases | Example |
 | --- | --- | --- |
 | `ConnectionType` | 7 | `GenericOidc` is now `GenericOIDC` |
 | `ConnectionsConnectionType` | 7 | `OktaOidc` is now `OktaOIDC` |
 | `ConnectionDeletedDataConnectionType` | 7 | `GoogleOidc` is now `GoogleOIDC` |
+| `ProfileConnectionType` | 7 | `EntraIdOidc` is now `EntraIdOIDC` |
 | `ErrorBodyCode` | 5 | `MfaChallenge` is now `MFAChallenge` |
 | `CreateWebhookEndpointEvents` | 1 | `AuthenticationMfaSucceeded` is now `AuthenticationMFASucceeded` |
+| `UpdateWebhookEndpointEvents` | 1 | `AuthenticationMfaSucceeded` is now `AuthenticationMFASucceeded` |
 | `RadarListType` | 1 | `IpAddress` is now `IPAddress` |
+| `RadarStandaloneResponseBlocklistType` | 1 | `IpAddress` is now `IPAddress` |
 
 The names of enum cases are case-sensitive in PHP. An old name gives the error `Undefined constant`.
 
@@ -175,14 +178,6 @@ use WorkOS\Resource\ConnectionType;
 
 $isOidc = $connection->connectionType === ConnectionType::GenericOIDC;
 ```
-
-### Enum cases that keep the spelling of 9.7.0
-
-In 10.0.0, these enum cases keep their names. Do not change them.
-
-- `ProfileConnectionType`: the seven cases with `Oidc`, for example `ProfileConnectionType::GenericOidc`
-- `UpdateWebhookEndpointEvents::AuthenticationMfaSucceeded`
-- `RadarStandaloneResponseBlocklistType::IpAddress`
 
 ### The `usesPkce` property
 
@@ -402,9 +397,9 @@ Version 10.0.0 also has two corrections for lists with more than one page:
 
 The value of each enum case does not change.
 
-### `ConnectionType`, `ConnectionsConnectionType` and `ConnectionDeletedDataConnectionType`
+### `ConnectionType`, `ConnectionsConnectionType`, `ConnectionDeletedDataConnectionType` and `ProfileConnectionType`
 
-Each of the three enums has these seven changes.
+Each of the four enums has these seven changes.
 
 | Case in 9.7.0 | Case in 10.0.0 | Value |
 | --- | --- | --- |
@@ -426,13 +421,17 @@ Each of the three enums has these seven changes.
 | `MfaEnrollment` | `MFAEnrollment` | `mfa_enrollment` |
 | `OidcOptionsRequired` | `OIDCOptionsRequired` | `oidc_options_required` |
 
-### `CreateWebhookEndpointEvents`
+### `CreateWebhookEndpointEvents` and `UpdateWebhookEndpointEvents`
+
+Each of the two enums has this change.
 
 | Case in 9.7.0 | Case in 10.0.0 | Value |
 | --- | --- | --- |
 | `AuthenticationMfaSucceeded` | `AuthenticationMFASucceeded` | `authentication.mfa_succeeded` |
 
-### `RadarListType`
+### `RadarListType` and `RadarStandaloneResponseBlocklistType`
+
+Each of the two enums has this change.
 
 | Case in 9.7.0 | Case in 10.0.0 | Value |
 | --- | --- | --- |
