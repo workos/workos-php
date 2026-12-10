@@ -2,60 +2,25 @@
 
 ## [10.0.0](https://github.com/workos/workos-php/compare/v9.7.0...v10.0.0) (2026-12-10)
 
-
 ### ⚠ BREAKING CHANGES
 
 * The [v10 migration guide](https://github.com/workos/workos-php/blob/main/docs/V10_MIGRATION_GUIDE.md) shows how to update your code for each breaking change in 10.0.0. `$workos->pipesProvider()` is now `$workos->pipes()`, and four Directory Sync methods have new names. Some acronyms now have capital letters: `Oidc` is `OIDC`, `Mfa` is `MFA`, `Ip` is `IP` and `Pkce` is `PKCE`. This renames 37 enum cases, 3 properties, 1 parameter and 1 class. PHP reports most of the changes as an error when the changed line runs. It gives only a warning for a read of the old `usesPkce` property. ([#484](https://github.com/workos/workos-php/issues/484))
 * **generated:** Nine enum cases have new names. `Oidc` is now `OIDC` in seven cases of `ProfileConnectionType`, for example `GenericOIDC`. `UpdateWebhookEndpointEvents::AuthenticationMfaSucceeded` is now `AuthenticationMFASucceeded`, and `RadarStandaloneResponseBlocklistType::IpAddress` is now `IPAddress`. No method or model of the SDK uses these three enums.
-* **pipes:** Change Pipes API surface ([#478](https://github.com/workos/workos-php/issues/478))
-* **user_management:** Change user management API surface ([#478](https://github.com/workos/workos-php/issues/478))
-* **connect:** SDK surface change: Parameter "usesPkce" renamed to "usesPKCE" on "Connect.createOAuthApplication" ([#478](https://github.com/workos/workos-php/issues/478))
 * **session:** The session verifier now uses the `firebase/php-jwt` package, and the SDK requires it with the constraint `^7.0.5`. The verifier accepts each algorithm that the JWKS key of the token declares, and not only `RS256`. It now gives `invalid_jwt` if the JWKS key has no `alg` member or is an RSA key with fewer than 2048 bits. No public name, parameter or return type changes. ([#476](https://github.com/workos/workos-php/issues/476))
 
 ### Features
 
-* **agents:** Add endpoint `GET /agents/registrations` ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
-* **agents:** Update agents API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **connect:** Add Connect API surface ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
-* **connect:** Add Connect API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **connect:** SDK surface change: Parameter "usesPkce" renamed to "usesPKCE" on "Connect.createOAuthApplication" ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **directory_sync:** Change directory sync API surface ([#471](https://github.com/workos/workos-php/issues/471)) ([269cf56](https://github.com/workos/workos-php/commit/269cf564394c4d568f61803a2a647523877d3cfe))
-* **events:** Add events API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **organizations:** Add `deprecated_events` to `ErrorBodyCode` ([#483](https://github.com/workos/workos-php/issues/483)) ([a386757](https://github.com/workos/workos-php/commit/a386757bc555a005a2203f082de62f00ba9d5a17))
-* **organizations:** Add `insufficient_scope` to `ErrorBodyCode` ([#479](https://github.com/workos/workos-php/issues/479)) ([a295880](https://github.com/workos/workos-php/commit/a2958806b93851e3167078164fb3c2ff28259969))
-* **organizations:** Add organization API surface ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
-* **organizations:** Add organization API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **pipes:** Add `none` to `DataIntegrationCustomProviderAuthenticateVia` ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **pipes:** Change Pipes API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **protected_resources:** Add protected resources API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
 * **session:** accept each JWT algorithm that the JWKS key can verify ([#476](https://github.com/workos/workos-php/issues/476)) ([dbaafd7](https://github.com/workos/workos-php/commit/dbaafd72a5e0b71e64240c35ac9abfc60b4c3796))
-* **sso:** Add SSO API surface ([#471](https://github.com/workos/workos-php/issues/471)) ([269cf56](https://github.com/workos/workos-php/commit/269cf564394c4d568f61803a2a647523877d3cfe))
-* **user_management:** Add user management API surface ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
-* **user_management:** Add user management operations and models ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **user_management:** Change user management API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **vault:** Add vault operations and models ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **webhooks:** Add model `DeprecatedEventsErrorBody` ([#483](https://github.com/workos/workos-php/issues/483)) ([a386757](https://github.com/workos/workos-php/commit/a386757bc555a005a2203f082de62f00ba9d5a17))
-* **webhooks:** Add webhook API surface ([#471](https://github.com/workos/workos-php/issues/471)) ([269cf56](https://github.com/workos/workos-php/commit/269cf564394c4d568f61803a2a647523877d3cfe))
-* **webhooks:** Add webhook API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **webhooks:** Update webhook API surface ([#479](https://github.com/workos/workos-php/issues/479)) ([a295880](https://github.com/workos/workos-php/commit/a2958806b93851e3167078164fb3c2ff28259969))
 * **workload-identity:** Add workload identity federation ([#470](https://github.com/workos/workos-php/issues/470)) ([0603e60](https://github.com/workos/workos-php/commit/0603e60b264551eab71b5ebea1b889e1db91951f))
 
 
 ### Bug Fixes
 
-* **agents:** Change the type of `ClaimViewResponse.user_code` ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **connect:** Change errors for endpoint `POST /authkit/oauth2/complete` ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
-* **events:** Updated model `EventSchema` ([#471](https://github.com/workos/workos-php/issues/471)) ([269cf56](https://github.com/workos/workos-php/commit/269cf564394c4d568f61803a2a647523877d3cfe))
-* **events:** Updated model `EventSchema` ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
 * **generated:** Correct acronym case in three enums ([083ba37](https://github.com/workos/workos-php/commit/083ba37b46c07e98024b12d1aaa24fd5933763c8))
 * **http:** cap Retry-After sleep at 60 seconds ([#477](https://github.com/workos/workos-php/issues/477)) ([bbf3914](https://github.com/workos/workos-php/commit/bbf39140c3b39236c66e520615b125d9370300dd))
 * **pagination:** keep items from every page in iterator_to_array ([#472](https://github.com/workos/workos-php/issues/472)) ([86eda32](https://github.com/workos/workos-php/commit/86eda3270aae49300ae120488f0238ce208e7e32))
 * **pagination:** replace the starting cursor on subsequent pages ([#473](https://github.com/workos/workos-php/issues/473)) ([2d5381e](https://github.com/workos/workos-php/commit/2d5381e5ea551362b92fc5bf672b903dd9c7b865))
 * **session:** accept ES256 access tokens and ignore unknown JWKS keys ([#475](https://github.com/workos/workos-php/issues/475)) ([53ba47d](https://github.com/workos/workos-php/commit/53ba47d12216b5dccd6e7a98984ea1c9e26d1eb0))
-* **sso:** Update SSO API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **user_management:** Change errors for endpoint `POST /user_management/authenticate` ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
-* **user_management:** Update user management API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
-* **webhooks:** Update webhook API surface ([#483](https://github.com/workos/workos-php/issues/483)) ([a386757](https://github.com/workos/workos-php/commit/a386757bc555a005a2203f082de62f00ba9d5a17))
 
 
 ### Miscellaneous Chores
@@ -66,6 +31,325 @@
 ### Documentation
 
 * Add the v10 migration guide and correct the 10.0.0 release notes ([#484](https://github.com/workos/workos-php/issues/484)) ([c6a2803](https://github.com/workos/workos-php/commit/c6a2803a4b8203c24ce187692550055bdc949324))
+
+* [#471](https://github.com/workos/workos-php/pull/471) feat(generated)!: regenerate from spec (4 changes)
+
+  **⚠️ Breaking**
+
+  The [v10 migration guide](https://github.com/workos/workos-php/blob/main/docs/V10_MIGRATION_GUIDE.md) shows how to update your code for each change.
+
+  * **[directory_sync](https://workos.com/docs/reference/directory-sync)**:
+    * Renamed `DirectorySync::listDirectoryGroups` to `listGroupsForDirectory`, and `listDirectoryUsers` to `listUsersForDirectory`
+    * Renamed `DirectorySync::getDirectoryGroup` to `getGroupForDirectory`, and `getDirectoryUser` to `getUserForDirectory`
+  * **[audit_logs](https://workos.com/docs/reference/audit-logs)**:
+    * Changed the type of `AuditLogEvent::$occurredAt` from `\DateTimeImmutable` to `?\DateTimeImmutable`, and moved it after `context` in the constructor
+  * **[radar](https://workos.com/docs/reference/radar)**:
+    * Removed enum `AuthenticationRadarRiskDetectedDataAction`: the type of `AuthenticationRadarRiskDetectedData::$action` is now `RadarDetectionAction`
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Added the required parameter `scopedPermissions` to the `AgentBlueprint` constructor
+
+  **Features**
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Added model `AgentBlueprintScopedPermission`
+    * Added model `AgentBlueprintsCreateRequestPermission`
+    * Added model `AgentBlueprintsUpdateRequestPermission`
+    * Added `scoped_permissions` to `AgentBlueprint`
+    * Changed access for `AgentBlueprint.permissions`
+    * Changed access for `AgentBlueprintsCreateRequest.permissions`
+    * Changed access for `AgentBlueprintsUpdateRequest.permissions`
+    * Added enum `AgentBlueprintScopedPermissionInstanceTypes`
+    * Added enum `AgentBlueprintsCreateRequestPermissionInstanceTypes`
+    * Added enum `AgentBlueprintsUpdateRequestPermissionInstanceTypes`
+  * **[audit_logs](https://workos.com/docs/reference/audit-logs)**:
+    * Made `AuditLogEvent.occurred_at` optional
+  * **[authorization](https://workos.com/docs/reference/fga)**:
+    * Added model `PatchRoleAssignmentEntry`
+    * Added model `PatchRoleAssignments`
+    * Added model `RoleAssignmentUpdateOverlapErrorBody`
+    * Added endpoint `PATCH /authorization/organization_memberships/{organization_membership_id}/role_assignments`
+  * **[organization_membership](https://workos.com/docs/reference/authkit/organization-membership)**:
+    * Added model `EntityNotFoundErrorBodyWithIdsList`
+    * Added model `EntityNotFoundErrorBodyWithEntityId`
+  * **[organizations](https://workos.com/docs/reference/organization)**:
+    * Added model `IssuerTrustsCreateRequest`
+    * Added model `IssuerTrustsUpdateRequest`
+    * Added `invalid_issuer_metadata` to `ErrorBodyCode`
+    * Added `invalid_issuer_url` to `ErrorBodyCode`
+    * Added `issuer_already_trusted` to `ErrorBodyCode`
+    * Added `not_claude_issuer` to `ErrorBodyCode`
+    * Added `organization_already_has_trust` to `ErrorBodyCode`
+    * Added `organization_has_idp_managed_ema` to `ErrorBodyCode`
+    * Added `organization_without_verified_domain` to `ErrorBodyCode`
+    * Added endpoint `POST /organizations/{organization_id}/issuer_trusts`
+    * Added endpoint `PATCH /organizations/{organization_id}/issuer_trusts/{id}`
+    * Added endpoint `DELETE /organizations/{organization_id}/issuer_trusts/{id}`
+    * Added model `IssuerTrustList`
+    * Added model `IssuerTrustListListMetadata`
+    * Added service `OrganizationsIssuerTrusts`
+  * **[events](https://workos.com/docs/reference/events)**:
+    * Added model `IssuerTrust`
+  * **[pipes](https://workos.com/docs/reference/pipes)**:
+    * Added `radar_sms_challenge` to `ErrorBodyCode`
+    * Added `entities_not_found` to `ErrorBodyCode`
+    * Added `discovery_endpoint_tenant_not_allowed` to `ErrorBodyCode`
+    * Added `cannot_remove_group_sourced_role` to `ErrorBodyCode`
+    * Added `role_assignment_update_overlap` to `ErrorBodyCode`
+  * **[radar](https://workos.com/docs/reference/radar)**:
+    * Added model `RadarDetectionList`
+    * Added model `RadarDetectionAllowedBy`
+    * Added model `RadarDetectionEvidence`
+    * Added model `RadarDetection`
+    * Added model `RadarDetectionLocation`
+    * Added enum `RadarDetectionListType`
+    * Added enum `RadarDetectionListAction`
+    * Added enum `RadarDetectionControl`
+    * Added enum `RadarDetectionVerdict`
+    * Added enum `RadarDetectionChallengeType`
+    * Added enum `RadarDetectionAction`
+    * Added enum `RadarDetectionAuthMethod`
+    * Added endpoint `GET /radar/detections/{id}`
+    * Added model `RadarSmsChallengeErrorBody`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Added endpoint `DELETE /user_management/cors_origins/{id}`
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Added `connection.saml_certificate_replaced` to `CreateWebhookEndpointEvents`
+    * Added `connection.saml_certificate_replaced` to `UpdateWebhookEndpointEvents`
+    * Added `issuer_trust.created` to `CreateWebhookEndpointEvents`
+    * Added `issuer_trust.deleted` to `CreateWebhookEndpointEvents`
+    * Added `issuer_trust.updated` to `CreateWebhookEndpointEvents`
+    * Added `issuer_trust.created` to `UpdateWebhookEndpointEvents`
+    * Added `issuer_trust.deleted` to `UpdateWebhookEndpointEvents`
+    * Added `issuer_trust.updated` to `UpdateWebhookEndpointEvents`
+    * Added endpoint `GET /webhook_endpoints/{id}`
+    * Added `application.token_exchange_failed` to `CreateWebhookEndpointEvents`
+    * Added `application.token_exchange_succeeded` to `CreateWebhookEndpointEvents`
+    * Added `application.token_exchange_failed` to `UpdateWebhookEndpointEvents`
+    * Added `application.token_exchange_succeeded` to `UpdateWebhookEndpointEvents`
+
+  **Fixes**
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Changed the type of `AgentBlueprintsCreateRequest.permissions`
+    * Changed the type of `AgentBlueprintsUpdateRequest.permissions`
+  * **[events](https://workos.com/docs/reference/events)**:
+    * Updated model `EventSchema`
+  * **[organization_membership](https://workos.com/docs/reference/authkit/organization-membership)**:
+    * Changed errors for endpoint `POST /user_management/organization_memberships`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Changed errors for endpoint `POST /user_management/authenticate`
+    * Changed errors for endpoint `POST /user_management/users`
+
+* [#474](https://github.com/workos/workos-php/pull/474) feat(generated): regenerate from spec (6 changes)
+
+  **Features**
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Added endpoint `GET /agents/registrations`
+  * **[organization_membership](https://workos.com/docs/reference/authkit/organization-membership)**:
+    * Added model `InvalidOrganizationMembershipErrorBody`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Added `organization_id` to `UserManagementLoginRequest`
+    * Added endpoint `GET /user_management/users/identities/{provider}/{idp_id}`
+  * **[organizations](https://workos.com/docs/reference/organization)**:
+    * Added `invalid_organization_membership` to `ErrorBodyCode`
+    * Added `radar_email_challenge` to `ErrorBodyCode`
+  * **[radar](https://workos.com/docs/reference/radar)**:
+    * Added model `RadarEmailChallengeErrorBody`
+
+  **Fixes**
+  * **[connect](https://workos.com/docs/reference/workos-connect/standalone)**:
+    * Changed errors for endpoint `POST /authkit/oauth2/complete`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Changed errors for endpoint `POST /user_management/authenticate`
+
+* [#478](https://github.com/workos/workos-php/pull/478) feat(generated)!: regenerate from spec (16 changes)
+
+  **⚠️ Breaking**
+
+  The [v10 migration guide](https://github.com/workos/workos-php/blob/main/docs/V10_MIGRATION_GUIDE.md) shows how to update your code for each change.
+
+  * **[pipes](https://workos.com/docs/reference/pipes)**:
+    * Removed the accessor `$workos->pipesProvider()` and the class `PipesProvider`
+    * Moved its two methods to `$workos->pipes()`: in their parameter lists, `$ownership` now comes before `$options`
+  * **names**:
+    * Changed `Oidc` to `OIDC`, `Mfa` to `MFA` and `Ip` to `IP` in the names of 28 enum cases of `ConnectionType`, `ConnectionsConnectionType`, `ConnectionDeletedDataConnectionType`, `ErrorBodyCode`, `CreateWebhookEndpointEvents` and `RadarListType`
+    * Renamed class `PkceNotSupportedOAuthErrorBody` to `PKCENotSupportedOAuthErrorBody`
+  * **[connect](https://workos.com/docs/reference/workos-connect/standalone)**:
+    * Renamed the property `usesPkce` to `usesPKCE` on `ConnectApplication`, `ConnectApplicationOAuth` and `CreateOAuthApplication`: a read of the old name gives a warning and the value `null`
+    * Renamed the parameter `$usesPkce` of `Connect::createOAuthApplication` to `$usesPKCE`
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Changed the type of `ClaimViewResponse::$userCode` from `string` to `?string`
+    * Added the required parameters `permissionsEnforcement` and `allowedAuthMethods` to the `AgentBlueprint` constructor
+
+  **Features**
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Added model `ClaimViewResponseAgentClient`
+    * Added model `ClaimViewResponseResource`
+    * Added model `ClaimViewResponseAgentProfile`
+    * Added `agent_client` to `ClaimViewResponse`
+    * Added `resource` to `ClaimViewResponse`
+    * Added `organization` to `ClaimViewResponse`
+    * Added `agent_profiles` to `ClaimViewResponse`
+    * Added enum `ClaimViewResponseAgentProfilePermissionsEnforcement`
+    * Added `allowed_auth_methods` to `AgentBlueprint`
+    * Added `allowed_auth_methods` to `AgentBlueprintsCreateRequest`
+    * Added `allowed_auth_methods` to `AgentBlueprintsUpdateRequest`
+    * Added `revoke_existing_grants` to `AgentBlueprintsUpdateRequest`
+    * Added enum `AgentBlueprintAllowedAuthMethods`
+    * Added enum `AgentBlueprintsCreateRequestAllowedAuthMethods`
+    * Added enum `AgentBlueprintsUpdateRequestAllowedAuthMethods`
+    * Changed access for `AgentBlueprintsCreateRequestPermission.instance_types`
+    * Changed access for `AgentBlueprintsCreateRequestInvocableAs.instance_types`
+    * Changed access for `AgentBlueprintsUpdateRequestPermission.instance_types`
+    * Changed access for `AgentBlueprintsUpdateRequestInvocableAs.instance_types`
+    * Added `anonymous` to `AgentInstanceType`
+    * Added `anonymous` to `AgentBlueprintScopedPermissionInstanceTypes`
+    * Added `anonymous` to `AgentBlueprintInvocableAsInstanceTypes`
+    * Added `anonymous` to `AgentBlueprintsCreateRequestPermissionInstanceTypes`
+    * Added `anonymous` to `AgentBlueprintsCreateRequestInvocableAsInstanceTypes`
+    * Added `anonymous` to `AgentBlueprintsUpdateRequestPermissionInstanceTypes`
+    * Added `anonymous` to `AgentBlueprintsUpdateRequestInvocableAsInstanceTypes`
+    * Added `permissions_enforcement` to `AgentBlueprint`
+    * Added `permissions_enforcement` to `AgentBlueprintsCreateRequest`
+    * Added `permissions_enforcement` to `AgentBlueprintsUpdateRequest`
+    * Added enum `AgentBlueprintPermissionsEnforcement`
+    * Added enum `AgentBlueprintsCreateRequestPermissionsEnforcement`
+    * Added enum `AgentBlueprintsUpdateRequestPermissionsEnforcement`
+    * Added `application_grant_id` to `AgentTokenValidation`
+  * **[organizations](https://workos.com/docs/reference/organization)**:
+    * Added endpoint `GET /organizations/{organizationId}/data_integration_configurations`
+    * Added endpoint `PUT /organizations/{organizationId}/data_integration_configurations/{slug}`
+    * Added `auth_method_not_allowed` to `ErrorBodyCode`
+    * Added `grant_revoked` to `ErrorBodyCode`
+    * Added `protected_resource_in_use` to `ErrorBodyCode`
+    * Added `duplicate_logout_uri` to `ErrorBodyCode`
+    * Added `invalid_logout_uri` to `ErrorBodyCode`
+    * Added `invalid_wildcard_logout_uri` to `ErrorBodyCode`
+    * Added `default_redirect_uri_required` to `ErrorBodyCode`
+    * Added `wildcard_default_redirect_uri_not_allowed` to `ErrorBodyCode`
+  * **data_integrations**:
+    * Added service `DataIntegrations`
+  * **[pipes](https://workos.com/docs/reference/pipes)**:
+    * Added `none` to `CustomProviderDefinitionAuthenticateVia`
+    * Added `none` to `UpdateCustomProviderDefinitionAuthenticateVia`
+    * Added `none` to `DataIntegrationCustomProviderAuthenticateVia`
+  * **[protected_resources](https://workos.com/docs/reference/protected-resource)**:
+    * Added endpoint `PUT /protected_resources/{id}/agent_blueprints/{agent_blueprint_id}`
+    * Added endpoint `DELETE /protected_resources/{id}/agent_blueprints/{agent_blueprint_id}`
+    * Added model `ProtectedResourcePermission`
+    * Added model `ProtectedResourcePermissionList`
+    * Added model `ProtectedResourcePermissionListListMetadata`
+    * Added model `ProtectedResourcesCreateRequestPermission`
+    * Added model `ProtectedResourcesLinkPermissionsRequest`
+    * Added model `ProtectedResourcesLinkPermissionsRequestPermission`
+    * Added model `ProtectedResourcesLinkPermissionRequest`
+    * Added `permissions` to `ProtectedResourcesCreateRequest`
+    * Added enum `ProtectedResourcePermissionKind`
+    * Added enum `ProtectedResourcesCreateRequestPermissionKind`
+    * Added enum `ProtectedResourcesLinkPermissionsRequestPermissionKind`
+    * Added enum `ProtectedResourcesLinkPermissionRequestKind`
+    * Added endpoint `GET /protected_resources/{id}/permissions`
+    * Added endpoint `POST /protected_resources/{id}/permissions`
+    * Added endpoint `PUT /protected_resources/{id}/permissions/{permission_slug}`
+    * Added endpoint `DELETE /protected_resources/{id}/permissions/{permission_slug}`
+    * Added model `ProtectedResourceList`
+    * Added model `ProtectedResourceListListMetadata`
+    * Added model `ProtectedResourcesCreateRequest`
+    * Added model `ProtectedResourcesUpdateRequest`
+    * Added enum `ProtectedResourcesCreateRequestKind`
+    * Added service `ProtectedResources`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Added model `InvalidLogoutUriErrorBody`
+    * Added model `InvalidWildcardLogoutUriErrorBody`
+    * Added model `LogoutUri`
+    * Added model `LogoutUrisCreateRequest`
+    * Added service `UserManagementLogoutUris`
+    * Added model `DefaultRedirectUriRequiredErrorBody`
+    * Added model `WildcardDefaultRedirectUriNotAllowedErrorBody`
+    * Added model `UpdateRedirectUri`
+    * Added endpoint `GET /user_management/redirect_uris/{id}`
+    * Added endpoint `PATCH /user_management/redirect_uris/{id}`
+  * **[vault](https://workos.com/docs/reference/vault)**:
+    * Added model `DeleteVaultKeyResponse`
+    * Added model `UpdateVaultKeyRequest`
+    * Added model `UpdateVaultKeyResponse`
+    * Added model `VaultKey`
+    * Added model `VaultKeyListResponse`
+    * Added model `VaultKeyMetadataRequest`
+    * Added model `VaultKeyMetadataResponse`
+    * Added model `VaultKeyRotation`
+    * Added model `VaultKeySummary`
+    * Added enum `VaultKeyProvider`
+    * Added enum `VaultKeySummaryProvider`
+    * Added endpoint `GET /vault/v1/keys`
+    * Added endpoint `PUT /vault/v1/keys/metadata`
+    * Added endpoint `GET /vault/v1/keys/{id}`
+    * Added endpoint `PUT /vault/v1/keys/{id}`
+    * Added endpoint `DELETE /vault/v1/keys/{id}`
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Added `agent.identity.deleted` to `CreateWebhookEndpointEvents`
+    * Added `agent.identity.merged` to `CreateWebhookEndpointEvents`
+    * Added `agent.identity.deleted` to `UpdateWebhookEndpointEvents`
+    * Added `agent.identity.merged` to `UpdateWebhookEndpointEvents`
+    * Added `protected_resource.created` to `CreateWebhookEndpointEvents`
+    * Added `protected_resource.deleted` to `CreateWebhookEndpointEvents`
+    * Added `protected_resource.updated` to `CreateWebhookEndpointEvents`
+    * Added `protected_resource.created` to `UpdateWebhookEndpointEvents`
+    * Added `protected_resource.deleted` to `UpdateWebhookEndpointEvents`
+    * Added `protected_resource.updated` to `UpdateWebhookEndpointEvents`
+
+  **Fixes**
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Changed the type of `ClaimViewResponse.user_code`
+  * **[events](https://workos.com/docs/reference/events)**:
+    * Updated model `EventSchema`
+  * **[protected_resources](https://workos.com/docs/reference/protected-resource)**:
+    * Changed errors for endpoint `DELETE /protected_resources/{id}`
+  * **[sso](https://workos.com/docs/reference/sso)**:
+    * Updated endpoint `GET /sso/authorize`
+    * Updated endpoint `GET /sso/logout`
+    * Updated endpoint `GET /sso/profile`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Updated model `AuthorizationCodeSessionAuthenticateRequest`
+    * Updated model `RefreshTokenSessionAuthenticateRequest`
+    * Updated model `DeviceCodeSessionAuthenticateRequest`
+    * Updated endpoint `GET /sso/jwks/{clientId}`
+    * Updated endpoint `GET /user_management/authorize`
+    * Updated endpoint `POST /user_management/authorize/device`
+    * Updated endpoint `GET /user_management/sessions/logout`
+
+* [#479](https://github.com/workos/workos-php/pull/479) feat(generated)!: regenerate from spec (2 changes)
+
+  **⚠️ Breaking**
+
+  The [v10 migration guide](https://github.com/workos/workos-php/blob/main/docs/V10_MIGRATION_GUIDE.md) shows how to update your code for each change.
+
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Changed the type of `WebhookEndpoint::$secret` from `string` to `?string`
+
+  **Features**
+  * **[authorization](https://workos.com/docs/reference/fga)**:
+    * `Authorization::removeOrganizationRolePermission` now returns a `Role`
+  * **[vault](https://workos.com/docs/reference/vault)**:
+    * `Vault::deleteKv` now returns a `DeleteObjectResponse`
+  * **[organizations](https://workos.com/docs/reference/organization)**:
+    * Added `insufficient_scope` to `ErrorBodyCode`
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Added model `InsufficientScopeErrorBodyWithRequiredScope`
+    * Made `WebhookEndpoint.secret` optional
+    * Changed errors for endpoint `POST /webhook_endpoints`
+    * Changed errors for endpoint `PATCH /webhook_endpoints/{id}`
+
+* [#483](https://github.com/workos/workos-php/pull/483) feat(generated): regenerate from spec (3 changes)
+
+  **Features**
+  * **[organizations](https://workos.com/docs/reference/organization)**:
+    * Added `deprecated_events` to `ErrorBodyCode`
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Added model `DeprecatedEventsErrorBody`
+
+  **Fixes**
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Changed errors for endpoint `POST /webhook_endpoints`
+    * Changed errors for endpoint `PATCH /webhook_endpoints/{id}`
 
 ## [9.7.0](https://github.com/workos/workos-php/compare/v9.6.0...v9.7.0) (2026-11-13)
 
