@@ -10,5 +10,5 @@ final class Version
 {
     public const PACKAGE_NAME = 'workos/workos-php-workload-identity-gcp';
 
-    public const PACKAGE_VERSION = '0.0.0'; // x-release-please-version
+    public const PACKAGE_VERSION = '0.1.0'; // x-release-please-version
 }
