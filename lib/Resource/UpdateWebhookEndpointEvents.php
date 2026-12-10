@@ -11,7 +11,7 @@ enum UpdateWebhookEndpointEvents: string
     case AuthenticationEmailVerificationSucceeded = 'authentication.email_verification_succeeded';
     case AuthenticationMagicAuthFailed = 'authentication.magic_auth_failed';
     case AuthenticationMagicAuthSucceeded = 'authentication.magic_auth_succeeded';
-    case AuthenticationMfaSucceeded = 'authentication.mfa_succeeded';
+    case AuthenticationMFASucceeded = 'authentication.mfa_succeeded';
     case AuthenticationOAuthFailed = 'authentication.oauth_failed';
     case AuthenticationOAuthSucceeded = 'authentication.oauth_succeeded';
     case AuthenticationPasswordFailed = 'authentication.password_failed';
