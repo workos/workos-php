@@ -1,5 +1,72 @@
 # Changelog
 
+## [10.0.0](https://github.com/workos/workos-php/compare/v9.7.0...v10.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* The [v10 migration guide](https://github.com/workos/workos-php/blob/main/docs/V10_MIGRATION_GUIDE.md) shows how to update your code for each breaking change in 10.0.0. `$workos->pipesProvider()` is now `$workos->pipes()`, and four Directory Sync methods have new names. Some acronyms now have capital letters: `Oidc` is `OIDC`, `Mfa` is `MFA`, `Ip` is `IP` and `Pkce` is `PKCE`. This renames 37 enum cases, 3 properties, 1 parameter and 1 class. PHP reports most of the changes as an error when the changed line runs. It gives only a warning for a read of the old `usesPkce` property. ([#484](https://github.com/workos/workos-php/issues/484))
+* **generated:** Nine enum cases have new names. `Oidc` is now `OIDC` in seven cases of `ProfileConnectionType`, for example `GenericOIDC`. `UpdateWebhookEndpointEvents::AuthenticationMfaSucceeded` is now `AuthenticationMFASucceeded`, and `RadarStandaloneResponseBlocklistType::IpAddress` is now `IPAddress`. No method or model of the SDK uses these three enums.
+* **pipes:** Change Pipes API surface ([#478](https://github.com/workos/workos-php/issues/478))
+* **user_management:** Change user management API surface ([#478](https://github.com/workos/workos-php/issues/478))
+* **connect:** SDK surface change: Parameter "usesPkce" renamed to "usesPKCE" on "Connect.createOAuthApplication" ([#478](https://github.com/workos/workos-php/issues/478))
+* **session:** The session verifier now uses the `firebase/php-jwt` package, and the SDK requires it with the constraint `^7.0.5`. The verifier accepts each algorithm that the JWKS key of the token declares, and not only `RS256`. It now gives `invalid_jwt` if the JWKS key has no `alg` member or is an RSA key with fewer than 2048 bits. No public name, parameter or return type changes. ([#476](https://github.com/workos/workos-php/issues/476))
+
+### Features
+
+* **agents:** Add endpoint `GET /agents/registrations` ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
+* **agents:** Update agents API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **connect:** Add Connect API surface ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
+* **connect:** Add Connect API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **connect:** SDK surface change: Parameter "usesPkce" renamed to "usesPKCE" on "Connect.createOAuthApplication" ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **directory_sync:** Change directory sync API surface ([#471](https://github.com/workos/workos-php/issues/471)) ([269cf56](https://github.com/workos/workos-php/commit/269cf564394c4d568f61803a2a647523877d3cfe))
+* **events:** Add events API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **organizations:** Add `deprecated_events` to `ErrorBodyCode` ([#483](https://github.com/workos/workos-php/issues/483)) ([a386757](https://github.com/workos/workos-php/commit/a386757bc555a005a2203f082de62f00ba9d5a17))
+* **organizations:** Add `insufficient_scope` to `ErrorBodyCode` ([#479](https://github.com/workos/workos-php/issues/479)) ([a295880](https://github.com/workos/workos-php/commit/a2958806b93851e3167078164fb3c2ff28259969))
+* **organizations:** Add organization API surface ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
+* **organizations:** Add organization API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **pipes:** Add `none` to `DataIntegrationCustomProviderAuthenticateVia` ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **pipes:** Change Pipes API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **protected_resources:** Add protected resources API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **session:** accept each JWT algorithm that the JWKS key can verify ([#476](https://github.com/workos/workos-php/issues/476)) ([dbaafd7](https://github.com/workos/workos-php/commit/dbaafd72a5e0b71e64240c35ac9abfc60b4c3796))
+* **sso:** Add SSO API surface ([#471](https://github.com/workos/workos-php/issues/471)) ([269cf56](https://github.com/workos/workos-php/commit/269cf564394c4d568f61803a2a647523877d3cfe))
+* **user_management:** Add user management API surface ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
+* **user_management:** Add user management operations and models ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **user_management:** Change user management API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **vault:** Add vault operations and models ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **webhooks:** Add model `DeprecatedEventsErrorBody` ([#483](https://github.com/workos/workos-php/issues/483)) ([a386757](https://github.com/workos/workos-php/commit/a386757bc555a005a2203f082de62f00ba9d5a17))
+* **webhooks:** Add webhook API surface ([#471](https://github.com/workos/workos-php/issues/471)) ([269cf56](https://github.com/workos/workos-php/commit/269cf564394c4d568f61803a2a647523877d3cfe))
+* **webhooks:** Add webhook API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **webhooks:** Update webhook API surface ([#479](https://github.com/workos/workos-php/issues/479)) ([a295880](https://github.com/workos/workos-php/commit/a2958806b93851e3167078164fb3c2ff28259969))
+* **workload-identity:** Add workload identity federation ([#470](https://github.com/workos/workos-php/issues/470)) ([0603e60](https://github.com/workos/workos-php/commit/0603e60b264551eab71b5ebea1b889e1db91951f))
+
+
+### Bug Fixes
+
+* **agents:** Change the type of `ClaimViewResponse.user_code` ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **connect:** Change errors for endpoint `POST /authkit/oauth2/complete` ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
+* **events:** Updated model `EventSchema` ([#471](https://github.com/workos/workos-php/issues/471)) ([269cf56](https://github.com/workos/workos-php/commit/269cf564394c4d568f61803a2a647523877d3cfe))
+* **events:** Updated model `EventSchema` ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **generated:** Correct acronym case in three enums ([083ba37](https://github.com/workos/workos-php/commit/083ba37b46c07e98024b12d1aaa24fd5933763c8))
+* **http:** cap Retry-After sleep at 60 seconds ([#477](https://github.com/workos/workos-php/issues/477)) ([bbf3914](https://github.com/workos/workos-php/commit/bbf39140c3b39236c66e520615b125d9370300dd))
+* **pagination:** keep items from every page in iterator_to_array ([#472](https://github.com/workos/workos-php/issues/472)) ([86eda32](https://github.com/workos/workos-php/commit/86eda3270aae49300ae120488f0238ce208e7e32))
+* **pagination:** replace the starting cursor on subsequent pages ([#473](https://github.com/workos/workos-php/issues/473)) ([2d5381e](https://github.com/workos/workos-php/commit/2d5381e5ea551362b92fc5bf672b903dd9c7b865))
+* **session:** accept ES256 access tokens and ignore unknown JWKS keys ([#475](https://github.com/workos/workos-php/issues/475)) ([53ba47d](https://github.com/workos/workos-php/commit/53ba47d12216b5dccd6e7a98984ea1c9e26d1eb0))
+* **sso:** Update SSO API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **user_management:** Change errors for endpoint `POST /user_management/authenticate` ([#474](https://github.com/workos/workos-php/issues/474)) ([cb6f46a](https://github.com/workos/workos-php/commit/cb6f46ab2ebdf8880d096d58e64ce4a7ccec8d63))
+* **user_management:** Update user management API surface ([#478](https://github.com/workos/workos-php/issues/478)) ([d1cf15a](https://github.com/workos/workos-php/commit/d1cf15a8bf77f845d2629a4731486b5e10b4d763))
+* **webhooks:** Update webhook API surface ([#483](https://github.com/workos/workos-php/issues/483)) ([a386757](https://github.com/workos/workos-php/commit/a386757bc555a005a2203f082de62f00ba9d5a17))
+
+
+### Miscellaneous Chores
+
+* **deps:** update github-actions versions ([#468](https://github.com/workos/workos-php/issues/468)) ([02cfae4](https://github.com/workos/workos-php/commit/02cfae4caddbcdb882d913568c187d62d71c0514))
+
+
+### Documentation
+
+* Add the v10 migration guide and correct the 10.0.0 release notes ([#484](https://github.com/workos/workos-php/issues/484)) ([c6a2803](https://github.com/workos/workos-php/commit/c6a2803a4b8203c24ce187692550055bdc949324))
+
 ## [9.7.0](https://github.com/workos/workos-php/compare/v9.6.0...v9.7.0) (2026-11-13)
 
 ### Bug Fixes
