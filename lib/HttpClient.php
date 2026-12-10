@@ -44,6 +44,13 @@ class HttpClient
     public const DEFAULT_MAX_RETRIES = 3;
 
     private const RETRY_STATUS_CODES = [429, 500, 502, 503, 504];
+
+    /**
+     * The longest wait, in seconds, that a `Retry-After` header can cause
+     * before one retry. A larger value from a server or a proxy does not
+     * block the process for longer. workos-node and workos-python use the
+     * same limit.
+     */
     private const MAX_RETRY_AFTER_SECONDS = 60;
 
     private Client $client;
@@ -543,13 +550,6 @@ class HttpClient
         return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
     }
 
-    private static function retryAfterDelaySeconds(?string $retryAfter): ?int
-    {
-        $seconds = self::parseRetryAfter($retryAfter);
-
-        return $seconds === null ? null : min($seconds, self::MAX_RETRY_AFTER_SECONDS);
-    }
-
     private function sleep(int $attempt, ?string $retryAfter = null): void
     {
         usleep(self::retryDelayMicroseconds($attempt, $retryAfter));
@@ -557,16 +557,19 @@ class HttpClient
 
     /**
      * How long to wait after failed attempt `$attempt` (zero-based): the
-     * server's `Retry-After` when it sent one, otherwise exponential backoff
+     * server's `Retry-After` when it sent one, to a maximum of
+     * {@see self::MAX_RETRY_AFTER_SECONDS}, otherwise exponential backoff
      * with jitter.
      *
      * @internal Shared with the workload identity token exchange.
      */
     public static function retryDelayMicroseconds(int $attempt, ?string $retryAfter = null): int
     {
-        $retryAfterSeconds = self::retryAfterDelaySeconds($retryAfter);
+        $retryAfterSeconds = self::parseRetryAfter($retryAfter);
         if ($retryAfterSeconds !== null) {
-            return $retryAfterSeconds * 1000000;
+            // The limit applies to the seconds: a very large value does not
+            // fit in an int after the conversion to microseconds.
+            return min($retryAfterSeconds, self::MAX_RETRY_AFTER_SECONDS) * 1000000;
         }
 
         $delay = min((2 ** $attempt) * 1000, 30000);
