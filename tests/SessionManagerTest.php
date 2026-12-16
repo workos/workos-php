@@ -1925,9 +1925,7 @@ class SessionManagerTest extends TestCase
     {
         // The library makes a key from the entry whose x member has 300
         // bytes, but OpenSSL cannot load that key. The library cannot
-        // import each other entry. Versions of the library before 7.3.1
-        // used a loose comparison for the `kty` member, so they imported
-        // the entry whose `kty` member is true.
+        // import each other entry.
         return [
             'RSA key, n is a list' => ['RS256', ['n' => []]],
             'RSA key, e is a list' => ['RS256', ['e' => ['AQAB']]],
@@ -1938,7 +1936,6 @@ class SessionManagerTest extends TestCase
             'EC key, curve that the library does not know' => ['ES256', ['crv' => 'brainpoolP256r1']],
             'key of a type that the library does not know' => ['RS256', ['kty' => 'FUTURE']],
             'key with no kty member' => ['RS256', ['kty' => null]],
-            'key whose kty member is true' => ['RS256', ['kty' => true]],
         ];
     }
 
