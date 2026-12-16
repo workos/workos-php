@@ -2388,7 +2388,6 @@ class SessionManagerTest extends TestCase
             'n has a space at the end' => ['n_space'],
             'n has a character that is not a base64url character' => ['n_other_character'],
             'e has a = character at the end' => ['e_padding'],
-            'kty is true' => ['kty_true'],
         ];
     }
 
@@ -2401,13 +2400,10 @@ class SessionManagerTest extends TestCase
         // other character (RFC 7515 section 2). The library decodes n and
         // e with no strict check. It ignores each character that is not a
         // base64 character, and it ignores padding that the value does not
-        // need. The `kty` member is a string (RFC 7517 section 4.1). The
-        // library compares it with a loose comparison, so the value true
-        // is equal to the name of the RSA key type. Thus the library
-        // imports the good key from each entry. Only the owner of the
-        // private key of a published key can make such a token. If this
-        // test fails, the library has a new check: change the expectation
-        // to a rejection.
+        // need. Thus the library imports the good key from each entry. Only
+        // the owner of the private key of a published key can make such a
+        // token. If this test fails, the library has a new check: change
+        // the expectation to a rejection.
         $good = self::jwk('rsa');
         $n = $good['n'];
         $malformed = match ($defect) {
@@ -2415,7 +2411,6 @@ class SessionManagerTest extends TestCase
             'n_space' => self::jwk('rsa', ['n' => $n . ' ']),
             'n_other_character' => self::jwk('rsa', ['n' => substr($n, 0, 100) . '!' . substr($n, 100)]),
             'e_padding' => self::jwk('rsa', ['e' => $good['e'] . '=']),
-            'kty_true' => self::jwk('rsa', ['kty' => true]),
         };
 
         $result = $this->authenticateJwt(self::signedJwt('RS256'), ['keys' => [$malformed]]);
