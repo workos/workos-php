@@ -1799,6 +1799,7 @@ class UserManagement
      * @param string|null $after An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `after="obj_123"` to fetch a new batch of objects after `"obj_123"`.
      * @param int|null $limit Upper limit on the number of objects to return, between `1` and `100`. Defaults to 10.
      * @param \WorkOS\Resource\PaginationOrder $order Order the results by the creation time. Supported values are `"asc"` (ascending), `"desc"` (descending), and `"normal"` (descending with reversed cursor semantics where `before` fetches older records and `after` fetches newer records). Defaults to "desc".
+     * @param string|null $organizationId The ID of the organization to filter authorized applications by. When provided, only applications the user authorized for that organization are returned.
      * @return \WorkOS\PaginatedResponse<\WorkOS\Resource\AuthorizedConnectApplicationListData>
      * @throws \WorkOS\Exception\WorkOSException
      */
@@ -1809,12 +1810,14 @@ class UserManagement
         ?int $limit = null,
         \WorkOS\Resource\PaginationOrder $order = \WorkOS\Resource\PaginationOrder::Desc,
         ?\WorkOS\RequestOptions $options = null,
+        ?string $organizationId = null,
     ): \WorkOS\PaginatedResponse {
         $query = array_filter([
             'before' => $before,
             'after' => $after,
             'limit' => $limit,
             'order' => $order->value,
+            'organization_id' => $organizationId,
         ], fn ($v) => $v !== null);
         return $this->client->requestPage(
             method: 'GET',
@@ -1828,8 +1831,8 @@ class UserManagement
     /**
      * Delete an authorized application
      *
-     * Delete an existing Authorized Connect Application.
-     * @param string $applicationId The ID or client ID of the application.
+     * Revoke an authorized Connect application for a user. Passing an authorized application ID (`authorized_connect_app_...`) revokes that authorization (along with any sibling authorizations sharing consent through the same OAuth resource template); passing an application ID or client ID revokes all authorizations for the user and application.
+     * @param string $applicationId The ID of the authorized application, or the ID or client ID of the application.
      * @param string $userId The ID of the user.
      * @return void
      * @throws \WorkOS\Exception\WorkOSException

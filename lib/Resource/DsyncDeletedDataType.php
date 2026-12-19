@@ -8,6 +8,7 @@ namespace WorkOS\Resource;
 
 enum DsyncDeletedDataType: string
 {
+    case AuthentikSCIMV20 = 'authentik scim v2.0';
     case AzureSCIMV20 = 'azure scim v2.0';
     case Bamboohr = 'bamboohr';
     case BreatheHr = 'breathe hr';

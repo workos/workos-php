@@ -41,19 +41,19 @@ class OrganizationsIssuerTrusts
      *
      * Trust an issuer for an organization. WorkOS checks the issuer's OpenID configuration and that the organization has a verified domain. The trust is created disabled; enable it to start accepting ID-JAGs from the issuer.
      * @param string $organizationId The ID of the organization.
-     * @param string $type The type of issuer, which identifies who operates it.
+     * @param \WorkOS\Resource\IssuerTrustType $type The type of issuer, which identifies who operates it. `openai` is accepted only when OpenAI-issued auth is enabled for your team.
      * @param string $issuer The issuer URL. WorkOS fetches the issuer's OpenID configuration to confirm it before creating the trust.
      * @return \WorkOS\Resource\IssuerTrust
      * @throws \WorkOS\Exception\WorkOSException
      */
     public function createOrganizationIssuerTrust(
         string $organizationId,
-        string $type,
+        \WorkOS\Resource\IssuerTrustType $type,
         string $issuer,
         ?\WorkOS\RequestOptions $options = null,
     ): \WorkOS\Resource\IssuerTrust {
         $body = [
-            'type' => $type,
+            'type' => $type->value,
             'issuer' => $issuer,
         ];
         $response = $this->client->request(

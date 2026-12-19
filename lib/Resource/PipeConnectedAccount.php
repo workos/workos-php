@@ -46,8 +46,8 @@ readonly class PipeConnectedAccount implements \JsonSerializable
         public ?string $apiKeyLast4 = null,
         /** The ID of the User whose authorization established the connected account, or null when it is developer-managed, its establisher is unknown, or the establishing member left the organization. Historical events may omit this field. */
         public ?string $establishedByUserId = null,
-        /** Why WorkOS put the connected account in its current state, or null when there is no WorkOS-recorded reason. `establishing_member_membership_ended` means the member who established an organization-owned connection is no longer an active member. Additional values may be added. Historical events may omit this field. */
-        public ?string $stateReason = null,
+        /** Why WorkOS put the connected account in its current state, or null when there is no WorkOS-recorded reason. `establishing_member_membership_ended` means the member who established an organization-owned connection is no longer an active member. `client_rejected` means the authorization server of an MCP server refused the OAuth client of the connection while refreshing it. Additional values may be added. Historical events may omit this field. */
+        public ?ConnectedAccountStateReason $stateReason = null,
     ) {
     }
 
@@ -70,7 +70,7 @@ readonly class PipeConnectedAccount implements \JsonSerializable
             authMethod: isset($data['auth_method']) ? DataIntegrationAuthMethods::from($data['auth_method']) : null,
             apiKeyLast4: $data['api_key_last_4'] ?? null,
             establishedByUserId: $data['established_by_user_id'] ?? null,
-            stateReason: $data['state_reason'] ?? null,
+            stateReason: isset($data['state_reason']) ? ConnectedAccountStateReason::from($data['state_reason']) : null,
         );
     }
 
@@ -91,7 +91,7 @@ readonly class PipeConnectedAccount implements \JsonSerializable
             'account_display_name' => $this->accountDisplayName,
             'api_key_last_4' => $this->apiKeyLast4,
             'established_by_user_id' => $this->establishedByUserId,
-            'state_reason' => $this->stateReason,
+            'state_reason' => $this->stateReason?->value,
         ] + array_filter([
             'connection_role' => $this->connectionRole?->value,
             'auth_method' => $this->authMethod?->value,

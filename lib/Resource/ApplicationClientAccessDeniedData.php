@@ -18,9 +18,9 @@ readonly class ApplicationClientAccessDeniedData implements \JsonSerializable
         public string $clientName,
         /** How the client came to be known: `cimd` for a client identified by a metadata document URL, `dcr` for a dynamically registered client, and `customer_application` for an application registered in WorkOS. */
         public string $clientKind,
-        /** The ID of the protected resource that refused the client. */
-        public string $protectedResourceId,
-        /** Where the client was refused: `authorize` for an authorization request, `authorization_code` for an authorization code exchange, and `jwt_bearer` or `claude_id_jag` for a token exchange. */
+        /** The ID of the protected resource that refused the client, or `null` when refused by the environment's trusted client list without a protected resource. */
+        public ?string $protectedResourceId,
+        /** Where the client was refused: `authorize` for an authorization request, `authorization_code` for an authorization code exchange, and `jwt_bearer`, `claude_id_jag` or `openai_id_jag` for a token exchange. `claude_id_jag` is the exchange of an ID-JAG from a Claude issuer the organization trusts, and `openai_id_jag` of one from an OpenAI issuer. */
         public string $point,
         /** Which clients the protected resource admitted when it refused this one: `any`, `verified`, `specific`, or `verified_or_specific`. `any` appears only with the reason `disallowed`. */
         public string $allowedClients,
@@ -37,7 +37,7 @@ readonly class ApplicationClientAccessDeniedData implements \JsonSerializable
             clientId: $data['client_id'],
             clientName: $data['client_name'],
             clientKind: $data['client_kind'],
-            protectedResourceId: $data['protected_resource_id'],
+            protectedResourceId: $data['protected_resource_id'] ?? null,
             point: $data['point'],
             allowedClients: $data['allowed_clients'],
             reason: $data['reason'],
