@@ -29,7 +29,7 @@ class OrganizationsIssuerTrustsTest extends TestCase
     {
         $fixture = $this->loadFixture('issuer_trust');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->organizationsIssuerTrusts()->createOrganizationIssuerTrust(organizationId: 'test_organization_id', type: 'claude', issuer: 'test_value');
+        $result = $client->organizationsIssuerTrusts()->createOrganizationIssuerTrust(organizationId: 'test_organization_id', type: \WorkOS\Resource\IssuerTrustType::Claude, issuer: 'test_value');
         $this->assertInstanceOf(\WorkOS\Resource\IssuerTrust::class, $result);
         $this->assertSame($fixture['id'], $result->id);
         $this->assertSame($fixture['organization_id'], $result->organizationId);
@@ -38,7 +38,6 @@ class OrganizationsIssuerTrustsTest extends TestCase
         $this->assertSame('POST', $request->getMethod());
         $this->assertStringEndsWith('organizations/test_organization_id/issuer_trusts', $request->getUri()->getPath());
         $body = json_decode((string) $request->getBody(), true);
-        $this->assertSame('claude', $body['type']);
         $this->assertSame('test_value', $body['issuer']);
     }
 

@@ -18,7 +18,7 @@ readonly class IssuerTrust implements \JsonSerializable
         /** The ID of the Organization that trusts the issuer. */
         public string $organizationId,
         /** The type of issuer, which identifies who operates it. */
-        public string $type,
+        public IssuerTrustType $type,
         /** The issuer URL. ID-JAGs whose `iss` claim equals this URL are exchanged for access tokens scoped to the Organization. */
         public string $issuer,
         /** Whether ID-JAGs from the issuer are accepted. A trust is created disabled. */
@@ -36,7 +36,7 @@ readonly class IssuerTrust implements \JsonSerializable
             object: $data['object'] ?? 'issuer_trust',
             id: $data['id'],
             organizationId: $data['organization_id'],
-            type: $data['type'] ?? 'claude',
+            type: IssuerTrustType::from($data['type']),
             issuer: $data['issuer'],
             enabled: $data['enabled'],
             createdAt: new \DateTimeImmutable($data['created_at']),
@@ -50,7 +50,7 @@ readonly class IssuerTrust implements \JsonSerializable
             'object' => $this->object,
             'id' => $this->id,
             'organization_id' => $this->organizationId,
-            'type' => $this->type,
+            'type' => $this->type->value,
             'issuer' => $this->issuer,
             'enabled' => $this->enabled,
             'created_at' => \WorkOS\Internal\DateTimeFormat::iso8601($this->createdAt),

@@ -11,8 +11,8 @@ readonly class IssuerTrustsCreateRequest implements \JsonSerializable
     use JsonSerializableTrait;
 
     public function __construct(
-        /** The type of issuer, which identifies who operates it. */
-        public string $type,
+        /** The type of issuer, which identifies who operates it. `openai` is accepted only when OpenAI-issued auth is enabled for your team. */
+        public IssuerTrustType $type,
         /** The issuer URL. WorkOS fetches the issuer's OpenID configuration to confirm it before creating the trust. */
         public string $issuer,
     ) {
@@ -21,7 +21,7 @@ readonly class IssuerTrustsCreateRequest implements \JsonSerializable
     public static function fromArray(array $data): self
     {
         return new self(
-            type: $data['type'] ?? 'claude',
+            type: IssuerTrustType::from($data['type']),
             issuer: $data['issuer'],
         );
     }
@@ -29,7 +29,7 @@ readonly class IssuerTrustsCreateRequest implements \JsonSerializable
     public function toArray(): array
     {
         return [
-            'type' => $this->type,
+            'type' => $this->type->value,
             'issuer' => $this->issuer,
         ];
     }
