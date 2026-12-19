@@ -59,10 +59,11 @@ readonly class ConnectedAccount implements \JsonSerializable
         /**
          * Why WorkOS put the connection in its current `state`, or `null` when there is no WorkOS-recorded reason:
          * - `establishing_member_membership_ended`: The member who established this organization-owned connection is no longer an active member of the organization, so its credentials were cleared. An organization admin must provide new credentials.
+         * - `client_rejected`: The authorization server of an MCP server refused the connection's OAuth client while refreshing it, for example because the client was deleted. The user must reconnect.
          *
          * Additional values may be added; treat an unrecognized value as an unknown reason.
          */
-        public ?string $stateReason = null,
+        public ?ConnectedAccountStateReason $stateReason = null,
         /**
          * Non-blocking warnings about an explicitly supplied label. Only writes return it, and only when another connection already uses the label; reads omit it.
          * @var array<\WorkOS\Resource\ConnectedAccountWarning>|null
@@ -91,7 +92,7 @@ readonly class ConnectedAccount implements \JsonSerializable
             clientSecretLast4: $data['client_secret_last_4'] ?? null,
             config: $data['config'] ?? null,
             establishedByUserId: $data['established_by_user_id'] ?? null,
-            stateReason: $data['state_reason'] ?? null,
+            stateReason: isset($data['state_reason']) ? ConnectedAccountStateReason::from($data['state_reason']) : null,
             warnings: isset($data['warnings']) ? array_map(fn ($item) => ConnectedAccountWarning::fromArray($item), $data['warnings']) : null,
         );
     }
@@ -114,7 +115,7 @@ readonly class ConnectedAccount implements \JsonSerializable
             'client_id' => $this->clientId,
             'client_secret_last_4' => $this->clientSecretLast4,
             'established_by_user_id' => $this->establishedByUserId,
-            'state_reason' => $this->stateReason,
+            'state_reason' => $this->stateReason?->value,
         ] + array_filter([
             'auth_method' => $this->authMethod?->value,
             'config' => $this->config,
