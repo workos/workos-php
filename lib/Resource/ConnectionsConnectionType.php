@@ -26,10 +26,13 @@ enum ConnectionsConnectionType: string
     case GithubOAuth = 'GithubOAuth';
     case GitLabOAuth = 'GitLabOAuth';
     case GoogleOAuth = 'GoogleOAuth';
+    case AuthentikOIDC = 'AuthentikOIDC';
     case GoogleOIDC = 'GoogleOIDC';
     case GoogleSAML = 'GoogleSAML';
     case IntuitOAuth = 'IntuitOAuth';
     case JumpCloudSAML = 'JumpCloudSAML';
+    case AuthentikSAML = 'AuthentikSAML';
+    case KeycloakOIDC = 'KeycloakOIDC';
     case KeycloakSAML = 'KeycloakSAML';
     case LastPassSAML = 'LastPassSAML';
     case LinkedInOAuth = 'LinkedInOAuth';
