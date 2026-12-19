@@ -715,7 +715,7 @@ class UserManagementTest extends TestCase
     {
         $fixture = $this->loadFixture('list_authorized_connect_application_list_data');
         $client = $this->createMockClient([['status' => 200, 'body' => $fixture]]);
-        $result = $client->userManagement()->listUserAuthorizedApplications(userId: 'test_user_id', before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal);
+        $result = $client->userManagement()->listUserAuthorizedApplications(userId: 'test_user_id', before: 'test_value', after: 'test_value', limit: 1, order: \WorkOS\Resource\PaginationOrder::Normal, organizationId: 'test_value');
         $this->assertInstanceOf(\WorkOS\PaginatedResponse::class, $result);
         $request = $this->getLastRequest();
         $this->assertSame('GET', $request->getMethod());
@@ -725,6 +725,7 @@ class UserManagementTest extends TestCase
         $this->assertSame('test_value', $query['after']);
         $this->assertArrayHasKey('limit', $query);
         $this->assertSame('normal', $query['order']);
+        $this->assertSame('test_value', $query['organization_id']);
     }
 
     public function testDeleteUserAuthorizedApplication(): void
