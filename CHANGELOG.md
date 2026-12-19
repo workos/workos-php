@@ -1,5 +1,36 @@
 # Changelog
 
+## [10.1.0](https://github.com/workos/workos-php/compare/v10.0.0...v10.1.0) (2026-12-19)
+
+
+### Features
+
+* **directory_sync:** Add directory sync API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **events:** Add enum `IssuerTrustType` ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **multi_factor_auth:** Add MFA API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **multi_factor_auth:** Change MFA API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **organizations:** Add organization API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **organizations:** Change organization API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **pipes:** Add Pipes API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **sso:** Add SSO API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **user_management:** Change user management API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **user_management:** Update user management API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **webhooks:** Add webhook API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+
+
+### Bug Fixes
+
+* **events:** Update events API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **organizations:** Update organization API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **pipes:** Update Pipes API surface ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **user_management:** Update user management documentation ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+* **vault:** Update vault documentation ([#489](https://github.com/workos/workos-php/issues/489)) ([6092ae5](https://github.com/workos/workos-php/commit/6092ae5e628caf8c22ba74b582a1fec3da0e79a4))
+
+
+### Miscellaneous Chores
+
+* **deps:** update github-actions versions ([#485](https://github.com/workos/workos-php/issues/485)) ([6e889fb](https://github.com/workos/workos-php/commit/6e889fb643962e2bd67ab916abc58f0185241db8))
+
 ## [10.0.0](https://github.com/workos/workos-php/compare/v9.7.0...v10.0.0) (2026-12-10)
 
 ### ⚠ BREAKING CHANGES
