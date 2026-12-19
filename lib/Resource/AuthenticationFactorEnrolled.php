@@ -21,6 +21,8 @@ readonly class AuthenticationFactorEnrolled implements \JsonSerializable
         public \DateTimeImmutable $createdAt,
         /** An ISO 8601 timestamp. */
         public \DateTimeImmutable $updatedAt,
+        /** The timestamp when the authentication factor was last verified, or `null` if it has never been verified. */
+        public ?\DateTimeImmutable $lastVerifiedAt,
         /** The ID of the [user](https://workos.com/docs/reference/authkit/user). */
         public ?string $userId = null,
         /** SMS-based authentication factor details. */
@@ -36,6 +38,7 @@ readonly class AuthenticationFactorEnrolled implements \JsonSerializable
             object: $data['object'] ?? 'authentication_factor',
             id: $data['id'],
             type: AuthenticationFactorType::from($data['type']),
+            lastVerifiedAt: isset($data['last_verified_at']) ? new \DateTimeImmutable($data['last_verified_at']) : null,
             createdAt: new \DateTimeImmutable($data['created_at']),
             updatedAt: new \DateTimeImmutable($data['updated_at']),
             userId: $data['user_id'] ?? null,
@@ -50,6 +53,7 @@ readonly class AuthenticationFactorEnrolled implements \JsonSerializable
             'object' => $this->object,
             'id' => $this->id,
             'type' => $this->type->value,
+            'last_verified_at' => \WorkOS\Internal\DateTimeFormat::iso8601($this->lastVerifiedAt),
             'created_at' => \WorkOS\Internal\DateTimeFormat::iso8601($this->createdAt),
             'updated_at' => \WorkOS\Internal\DateTimeFormat::iso8601($this->updatedAt),
         ] + array_filter([
