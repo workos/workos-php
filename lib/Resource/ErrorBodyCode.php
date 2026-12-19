@@ -138,6 +138,7 @@ enum ErrorBodyCode: string
     case NameAlreadyInUse = 'name_already_in_use';
     case NoPendingEmailChange = 'no_pending_email_change';
     case NotClaudeIssuer = 'not_claude_issuer';
+    case NotOpenaiIssuer = 'not_openai_issuer';
     case OIDCOptionsRequired = 'oidc_options_required';
     case OneTimeCodeExpired = 'one_time_code_expired';
     case OneTimeCodePreviouslyUsed = 'one_time_code_previously_used';
