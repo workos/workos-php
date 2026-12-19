@@ -21,6 +21,8 @@ readonly class AuthorizedConnectApplicationListData implements \JsonSerializable
          */
         public array $grantedScopes,
         public ConnectApplication $application,
+        /** The ID of the organization the user selected when authorizing the application, or `null` if the application was authorized without an organization. */
+        public ?string $organizationId,
         /** The OAuth resource associated with the authorized connect application, if one was requested. */
         public ?string $oauthResource = null,
     ) {
@@ -32,6 +34,7 @@ readonly class AuthorizedConnectApplicationListData implements \JsonSerializable
             object: $data['object'] ?? 'authorized_connect_application',
             id: $data['id'],
             grantedScopes: $data['granted_scopes'],
+            organizationId: $data['organization_id'] ?? null,
             application: ConnectApplication::fromArray($data['application']),
             oauthResource: $data['oauth_resource'] ?? null,
         );
@@ -43,6 +46,7 @@ readonly class AuthorizedConnectApplicationListData implements \JsonSerializable
             'object' => $this->object,
             'id' => $this->id,
             'granted_scopes' => $this->grantedScopes,
+            'organization_id' => $this->organizationId,
             'application' => $this->application->jsonSerialize(),
         ] + array_filter([
             'oauth_resource' => $this->oauthResource,
