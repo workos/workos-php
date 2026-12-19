@@ -43,6 +43,9 @@ enum CreateWebhookEndpointEvents: string
     case RadarChallengeCreated = 'radar.challenge_created';
     case AuthenticationRadarRiskDetected = 'authentication.radar_risk_detected';
     case AuthenticationReauthenticationSucceeded = 'authentication.reauthentication_succeeded';
+    case AuthenticationFactorCreated = 'authentication_factor.created';
+    case AuthenticationFactorDeleted = 'authentication_factor.deleted';
+    case AuthenticationFactorVerified = 'authentication_factor.verified';
     case ApiKeyCreated = 'api_key.created';
     case ApiKeyRevoked = 'api_key.revoked';
     case ApiKeyUpdated = 'api_key.updated';
