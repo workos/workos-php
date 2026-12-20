@@ -137,6 +137,74 @@ class SessionManagerTest extends TestCase
         $this->assertStringEndsWith('sso/jwks/client_123', $request->getUri()->getPath());
     }
 
+    public function testFetchJwksUsesBaseUrlOverride(): void
+    {
+        $client = $this->createMockClient([['status' => 200, 'body' => ['keys' => []]]]);
+        $client->sessionManager()->fetchJwks('client_123', 'https://custom.workos.com/');
+        $uri = $this->getLastRequest()->getUri();
+        $this->assertSame('custom.workos.com', $uri->getHost());
+        $this->assertSame('/sso/jwks/client_123', $uri->getPath());
+    }
+
+    public function testAuthenticateFetchesJwksFromBaseUrlArgument(): void
+    {
+        [$jwks, $jwt] = $this->buildSignedJwt([
+            'sid' => 'session_test',
+            'exp' => time() + 3600,
+        ]);
+
+        $sealed = SessionManager::sealSessionFromAuthResponse(
+            accessToken: $jwt,
+            refreshToken: 'ref_test',
+            cookiePassword: $this->cookiePassword,
+        );
+
+        $client = $this->createMockClient([['status' => 200, 'body' => $jwks]]);
+        $result = $client->sessionManager()->authenticate(
+            sessionData: $sealed,
+            cookiePassword: $this->cookiePassword,
+            clientId: 'client_123',
+            baseUrl: 'https://custom.workos.com/',
+        );
+
+        $this->assertTrue($result['authenticated']);
+        $this->assertSame('custom.workos.com', $this->getLastRequest()->getUri()->getHost());
+    }
+
+    public function testAuthenticateCachesJwksPerBaseUrl(): void
+    {
+        [$jwks, $jwt] = $this->buildSignedJwt([
+            'sid' => 'session_test',
+            'exp' => time() + 3600,
+        ]);
+
+        $sealed = SessionManager::sealSessionFromAuthResponse(
+            accessToken: $jwt,
+            refreshToken: 'ref_test',
+            cookiePassword: $this->cookiePassword,
+        );
+
+        $client = $this->createMockClient([
+            ['status' => 200, 'body' => $jwks],
+            ['status' => 200, 'body' => $jwks],
+        ]);
+        $sessionManager = $client->sessionManager();
+
+        foreach (['https://one.workos.com/', 'https://two.workos.com/', 'https://one.workos.com/'] as $baseUrl) {
+            $result = $sessionManager->authenticate(
+                sessionData: $sealed,
+                cookiePassword: $this->cookiePassword,
+                clientId: 'client_123',
+                baseUrl: $baseUrl,
+            );
+            $this->assertTrue($result['authenticated']);
+        }
+
+        $this->assertCount(2, $this->requestHistory);
+        $this->assertSame('one.workos.com', $this->requestHistory[0]['request']->getUri()->getHost());
+        $this->assertSame('two.workos.com', $this->requestHistory[1]['request']->getUri()->getHost());
+    }
+
     public function testSessionManagerAccessibleFromClient(): void
     {
         $client = $this->createMockClient([]);
