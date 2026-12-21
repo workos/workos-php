@@ -18,7 +18,7 @@ use Firebase\JWT\Key;
 class SessionManager
 {
     /**
-     * In-memory JWKS cache, keyed by base URL override and client ID. Values are
+     * In-memory JWKS cache, keyed by client ID. Values are
      * `['keys' => array, 'fetched_at' => int]`. Cache lives for the
      * lifetime of the SessionManager instance and is bypassed when a
      * token's `kid` isn't found, so key rotation still resolves quickly.
@@ -43,8 +43,6 @@ class SessionManager
      * without making session checks dependent on a live JWKS round-trip.
      */
     private const JWKS_CACHE_TTL_SECONDS = 300;
-
-    private const DEFAULT_BASE_URL = 'https://api.workos.com/';
 
     /**
      * Minimum number of seconds between two JWKS refetches that a `kid`
@@ -154,7 +152,8 @@ class SessionManager
      * @param string $sessionData The sealed session cookie value.
      * @param string $cookiePassword The encryption key.
      * @param string $clientId The WorkOS client ID (for JWKS URL).
-     * @param string $baseUrl The WorkOS API base URL. Defaults to 'https://api.workos.com/'.
+     * @param string $baseUrl Ignored. The JWKS is always fetched from the base URL that the
+     *   client was configured with.
      * @param string|array<string>|null $issuer Expected `iss` claim (one issuer or a list of
      *   accepted issuers). When null, the issuer is not validated.
      * @return array Authentication result.
@@ -192,14 +191,7 @@ class SessionManager
         // Each error of the token check gives the same failure. This includes
         // an error of the JWT library that is not an exception.
         try {
-            $decoded = $this->decodeAccessToken(
-                $session['access_token'],
-                $clientId,
-                $issuer,
-                // The default is the client's own base URL; only an explicit
-                // override needs to reach the JWKS fetch.
-                $baseUrl !== self::DEFAULT_BASE_URL ? $baseUrl : null,
-            );
+            $decoded = $this->decodeAccessToken($session['access_token'], $clientId, $issuer);
         } catch (\Throwable) {
             return [
                 'authenticated' => false,
@@ -304,7 +296,8 @@ class SessionManager
      * @param string $cookiePassword The encryption key.
      * @param string $clientId The WorkOS client ID.
      * @param string|null $returnTo Optional URL to redirect to after logout.
-     * @param string $baseUrl The WorkOS API base URL.
+     * @param string $baseUrl Base URL of the returned logout URL. It is not used to fetch the
+     *   JWKS; see {@see authenticate()}.
      * @param string|array<string>|null $issuer Expected `iss` claim; see {@see authenticate()}.
      * @return string The logout URL.
      * @throws \InvalidArgumentException If the session cannot be authenticated.
@@ -353,16 +346,13 @@ class SessionManager
      * Fetch the JWKS keys for the given client ID.
      *
      * @param string $clientId The WorkOS client ID.
-     * @param string|null $baseUrl Optional API base URL to fetch the JWKS from. When null, the
-     *   client's configured base URL is used.
      * @return array The JWKS response.
      */
-    public function fetchJwks(string $clientId, ?string $baseUrl = null): array
+    public function fetchJwks(string $clientId): array
     {
         $response = $this->client->request(
             method: 'GET',
             path: "sso/jwks/{$clientId}",
-            options: $baseUrl !== null ? new RequestOptions(baseUrl: $baseUrl) : null,
         );
         if ($response === null) {
             throw new \RuntimeException('Failed to fetch JWKS: empty response');
@@ -379,11 +369,10 @@ class SessionManager
      *
      * @return array<string, mixed>
      */
-    private function getCachedJwks(string $clientId, ?string $baseUrl = null, bool $forceRefresh = false): array
+    private function getCachedJwks(string $clientId, bool $forceRefresh = false): array
     {
         $now = time();
-        $cacheKey = ($baseUrl ?? '') . '|' . $clientId;
-        $entry = $this->jwksCache[$cacheKey] ?? null;
+        $entry = $this->jwksCache[$clientId] ?? null;
         if (
             !$forceRefresh
             && $entry !== null
@@ -392,8 +381,8 @@ class SessionManager
             return $entry['keys'];
         }
 
-        $keys = $this->fetchJwks($clientId, $baseUrl);
-        $this->jwksCache[$cacheKey] = ['keys' => $keys, 'fetched_at' => $now];
+        $keys = $this->fetchJwks($clientId);
+        $this->jwksCache[$clientId] = ['keys' => $keys, 'fetched_at' => $now];
 
         return $keys;
     }
@@ -475,7 +464,6 @@ class SessionManager
      * @param string $accessToken The JWT access token.
      * @param string $clientId The WorkOS client ID (used to fetch JWKS).
      * @param string|array<string>|null $issuer Accepted `iss` value(s), or null to skip the check.
-     * @param string|null $baseUrl API base URL to fetch the JWKS from, or null for the client's own.
      * @return array The decoded JWT claims.
      * @throws \InvalidArgumentException If the token cannot be decoded or fails verification.
      */
@@ -483,7 +471,6 @@ class SessionManager
         string $accessToken,
         string $clientId,
         string|array|null $issuer = null,
-        ?string $baseUrl = null,
     ): array {
         $parts = explode('.', $accessToken);
         if (count($parts) !== 3) {
@@ -544,11 +531,11 @@ class SessionManager
         // An entry that the JWT library cannot import is not a key. An entry
         // that isKeyOfItsAlgorithm() rejects is also not a key. An EC key
         // or an RSA key that OpenSSL cannot use is such an entry.
-        $jwks = $this->getCachedJwks($clientId, $baseUrl);
+        $jwks = $this->getCachedJwks($clientId);
         $candidates = self::findVerificationJwks($jwks, $kid, $alg);
         $verified = self::verifySignature($accessToken, $signature, $candidates);
         if ($verified === null && $this->startKidMissRefetch($clientId)) {
-            $jwks = $this->getCachedJwks($clientId, $baseUrl, forceRefresh: true);
+            $jwks = $this->getCachedJwks($clientId, forceRefresh: true);
             $candidates = self::findVerificationJwks($jwks, $kid, $alg);
             $verified = self::verifySignature($accessToken, $signature, $candidates);
         }
