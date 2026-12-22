@@ -152,7 +152,8 @@ class SessionManager
      * @param string $sessionData The sealed session cookie value.
      * @param string $cookiePassword The encryption key.
      * @param string $clientId The WorkOS client ID (for JWKS URL).
-     * @param string $baseUrl The WorkOS API base URL. Defaults to 'https://api.workos.com/'.
+     * @param string $baseUrl Ignored. The JWKS is always fetched from the base URL that the
+     *   client was configured with.
      * @param string|array<string>|null $issuer Expected `iss` claim (one issuer or a list of
      *   accepted issuers). When null, the issuer is not validated.
      * @return array Authentication result.
@@ -295,7 +296,8 @@ class SessionManager
      * @param string $cookiePassword The encryption key.
      * @param string $clientId The WorkOS client ID.
      * @param string|null $returnTo Optional URL to redirect to after logout.
-     * @param string $baseUrl The WorkOS API base URL.
+     * @param string $baseUrl Base URL of the returned logout URL. It is not used to fetch the
+     *   JWKS; see {@see authenticate()}.
      * @param string|array<string>|null $issuer Expected `iss` claim; see {@see authenticate()}.
      * @return string The logout URL.
      * @throws \InvalidArgumentException If the session cannot be authenticated.
